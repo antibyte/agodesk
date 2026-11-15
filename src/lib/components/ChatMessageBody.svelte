@@ -80,7 +80,14 @@
             onclick={() => void copyCode(block.value, codeIndex)}
           >
             {#if copiedIndex === codeIndex}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg
+                class="ui-enter-pop"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
                   d="M5 13l4 4L19 7"
                   stroke="currentColor"

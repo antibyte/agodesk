@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { fade } from "svelte/transition";
-  import { enterFade } from "../services/ui-transitions";
+  import { enterFade, exitFade } from "../services/ui-transitions";
+  import { createEntranceTracker } from "../services/message-entrance";
+  import { prefersReducedMotion } from "../services/motion";
   import { i18n } from "../i18n";
   import MessageBubble from "./MessageBubble.svelte";
   import ChatMediaBlock from "./ChatMediaBlock.svelte";
@@ -42,6 +44,8 @@
   let container: HTMLDivElement | undefined = $state();
   let shouldStickToBottom = $state(true);
   let lastSeenCount = $state(0);
+
+  const entranceTracker = createEntranceTracker(untrack(() => $chatMessages.length));
 
   const newMessageCount = $derived(Math.max(0, $chatMessages.length - lastSeenCount));
 
@@ -152,7 +156,16 @@
             <span>{dayLabel}</span>
           </div>
         {/if}
-        <MessageBubble {message} {index} {serverUrl} />
+        <MessageBubble
+          {message}
+          {index}
+          {serverUrl}
+          entrance={entranceTracker.entranceFor(
+            index,
+            $chatMessages.length,
+            prefersReducedMotion(),
+          )}
+        />
       {/each}
       {#if mediaEnabled && mediaItems.length > 0}
         <div class="media-strip">
@@ -180,7 +193,8 @@
       title={scrollFabTitle}
       aria-label={$i18n("messageList.scrollToBottom.ariaLabel")}
       onclick={() => void scrollToBottom()}
-      transition:fade={enterFade()}
+      in:fade={enterFade()}
+      out:fade={exitFade()}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 16 6 10h12l-6 6Z" fill="currentColor" />
