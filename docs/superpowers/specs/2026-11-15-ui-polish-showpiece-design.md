@@ -1,6 +1,6 @@
 # UI-Polish „Showpiece" — Motion, Zustände, Effekte, Aurora-Look
 
-Status: approved · Date: 2026-11-15
+Status: approved · implemented · Date: 2026-11-15
 
 Eine Polish-Runde über die ganze Oberfläche: Jedes Ein- und Ausblenden bekommt Bewegung, jedes Bedienelement bekommt Feedback, der Chat fühlt sich live an, und der Aurora-Standard-Look wird aufgefrischt. Dazu kommen drei auffällige Effekte: Cursor-Spotlight, Sende-Animation und animierter Theme-Wechsel.
 
@@ -198,3 +198,38 @@ Im Audit aufgefallen, aus dem Code geschlossen und nicht nachgestellt:
 - Ein Klick auf den Innenabstand eines Dialogs schließt ihn (`dialogModal.ts:25-29`). Beim OAuth-Dialog bricht das den Login ab.
 - `SpeechBackgroundVisualizer` ignoriert beide Schalter für reduzierte Bewegung.
 - Fredoka wird in `index.html:16` geladen und nie benutzt. Fünf Cyberpunk-Keyframes und mehrere Klassen in `app.css` sind tot.
+
+Bei der Umsetzung dazugekommen:
+
+- Einstellungen → Lokaler Agent friert bei leerer Provider-Liste rund 31 s ein, gemessen auch vor dieser Runde (`bd9e05d`). Vermutete Ursache ist eine Effekt-Schleife um `SettingsView.svelte:630`; nicht bestätigt.
+- In der Nutzer-Bubble liegen Zeitstempel (rund 3,0 : 1) und Inline-Code (rund 3,9 : 1) weiter unter 4,5 : 1. Der Fix gehört in `MessageBubble.svelte` und `ChatMessageBody.svelte`.
+- Minimal: Die Schattenliste des Composers ist ungültig, weil das Theme `--accent-glow: none` setzt (`InputBox.svelte`). Außerdem überlappt der unterste von drei Toasts den Sende-Button.
+- Die gestaffelte Kaltstart-Animation in `app.css` (`.cold-start-shell > :global(...)`) ist toter Code und lief nie.
+- Nutzer-Bubbles haben in allen Themes eine feste, breite Form, auch bei kurzen Nachrichten.
+
+## Umsetzung
+
+Stand `8cee853`. Abweichungen von dieser Spec, jeweils mit Grund:
+
+| Punkt | Umgesetzt als | Grund |
+| --- | --- | --- |
+| Körnung (Aurora) | entfallen | Bei 3,5 % nicht als Textur erkennbar, im Dunkeln nur eine Aufhellung. Eine Noise-Ebene liegt bereits auf jedem Theme. |
+| Verlaufsring | nur am Composer; blendet bei Fokus aus | Antworten sind in Aurora ungerahmter Text. Bei Fokus zeichnet der Composer schon eigene Linien. |
+| Spotlight-Ebene | hinter dem Inhalt statt davor | Davor fiel Text in Aurora hell unter 4,5 : 1. |
+| Spotlight-Farbe | Aurora: Akzentfarbe; sechs Themes mit eigenen Werten | Die Companion-Farbe wird im Fehlerzustand rot. In Papyrus und Cyberpunk wirkte sie nicht als Licht. |
+| Sende-Ring | Web Animation statt CSS-Klassen | Vier Themes animieren den Composer bereits per CSS; eine zweite CSS-Animation hätte sie ersetzt. |
+| Nutzer-Bubble | eigener, dunklerer Verlauf | Weißer Text lag auf dem hellen Verlauf bei 1,8 : 1. |
+| Orb-Farbe | nur der Orb der Statusleiste | Der Schein der Presence-Card nutzt die Companion-Farbe nicht in einem Verlauf; ihr Schatten blendet bereits. |
+| Onboarding | Schritte fliegen nur vorwärts ein | Es gibt keinen Zurück-Button. |
+| `SpeechBanner` | unberührt | Die Komponente ist nirgends eingebunden. |
+| Health-Karten | Rand je Status getönt | Statt eines farbigen Streifens links; „Check" bleibt neutral. |
+
+Über die Spec hinaus:
+
+- Glasflächen in der Chat-Ansicht zeichnen wieder weich. Eingangsanimationen mit `both` oder `forwards` hatten den Blur ihrer Kinder blockiert.
+- Icon-Buttons ohne Variante zeigten das graue Standard-Feld des Browsers; sie sind jetzt transparent.
+- Das Overflow-Menü hat einen fast deckenden Hintergrund, weil es in der Statusleiste nicht weichzeichnen kann.
+- Header-Panels geben den Fokus beim Schließen an ihren Auslöser zurück.
+- Automatisches Nachscrollen ist sofort statt weich (`ec67b87`). Vorher blitzte der „Nach unten"-Button beim Streaming auf.
+
+Geprüft mit `npm run check`, `npm run lint`, `npm test` (474 von 474), `npm run format:check:src` und `cargo check`. Sichtprüfung über 110 Vorher/Nachher-Bilder in headless Edge; die echte Tauri-App wurde nicht getestet.
