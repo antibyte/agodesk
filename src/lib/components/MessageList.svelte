@@ -87,17 +87,20 @@
     }
   }
 
-  async function stickToBottom(): Promise<void> {
+  // Following new content is instant: with `scroll-behavior: smooth` it would be an
+  // animation chasing content that keeps growing, and handleScroll would read the
+  // distance mid-flight. The button asks for "auto" (smooth, instant when reduced).
+  async function stickToBottom(behavior: "instant" | "auto" = "instant"): Promise<void> {
     await tick();
     if (container && shouldStickToBottom) {
-      container.scrollTop = container.scrollHeight;
+      container.scrollTo({ top: container.scrollHeight, behavior });
     }
   }
 
   async function scrollToBottom(): Promise<void> {
     shouldStickToBottom = true;
     lastSeenCount = $chatMessages.length;
-    await stickToBottom();
+    await stickToBottom("auto");
   }
 
   function dayLabelFor(timestamp: string, index: number): string {
@@ -114,7 +117,9 @@
     const messages = $chatMessages;
     void messages.length;
     void awaitingResponse;
-    if (!shouldStickToBottom) {
+    // Read untracked: this effect follows new content. If it also re-ran when the
+    // flag flips, the button's smooth scroll would be cut short by an instant one.
+    if (!untrack(() => shouldStickToBottom)) {
       return;
     }
     lastSeenCount = messages.length;
