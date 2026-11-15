@@ -9,6 +9,139 @@
  */
 
 /* ════════════════════════════════════════════════════════════════════════
+   Aurora (Standard) ── beleuchtetes Glas: zweilagige Schatten (Kontakt +
+   weiter Umgebungsschatten), Lichtkante an Glas, Karten und Dialogen,
+   Verlaufsring am Composer, tieferer Verlauf der User-Bubble. Gilt auch
+   ohne data-ui-theme (Startzustand).
+   Token-Blöcke für hell, dunkel und System-dunkel: der Basisblock hat
+   dieselbe Spezifität wie :root[data-theme="dark"] in app.css und gewinnt
+   nur über die Quellreihenfolge, daher braucht dunkel eigene Blöcke.
+   ════════════════════════════════════════════════════════════════════════ */
+:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"]) {
+  /* Umgebungsschatten hell: Tinte mit einem Hauch Akzent statt reinem Grau. */
+  --aurora-shadow-tint: color-mix(in srgb, var(--color-accent) 8%, rgb(18 20 26));
+  --shadow-1:
+    0 1px 2px rgb(18 20 26 / 0.08),
+    0 2px 5px color-mix(in srgb, var(--aurora-shadow-tint) 10%, transparent);
+  --shadow-2:
+    0 1px 2px rgb(18 20 26 / 0.08),
+    0 12px 70px color-mix(in srgb, var(--aurora-shadow-tint) 10%, transparent);
+  --shadow-3:
+    0 1px 2px rgb(18 20 26 / 0.08),
+    0 40px 200px color-mix(in srgb, var(--aurora-shadow-tint) 10%, transparent);
+
+  /* Lichtkante: oben/links Glanz, unten/rechts ein Hauch Akzent. */
+  --aurora-edge:
+    inset 1px 1px 0 var(--edge-light),
+    inset -1px -1px 0 color-mix(in srgb, var(--color-accent) 22%, transparent);
+
+  /*
+   * User-Bubble: eigener, tieferer Verlauf in derselben Farbfolge (--aurora-gradient bleibt für Senden-Knopf,
+   * Orb usw.). Jede Stufe so weit abgedunkelt, dass weißer Text mindestens 4.5:1 hält: 6.1 / 5.3 / 5.3 : 1,
+   * mit dem brightness(1.04) beim Hover 5.7 / 5.0 / 4.9 : 1. Gilt hell wie dunkel.
+   */
+  --color-user-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--aurora-1) 80%, black) 0%,
+    color-mix(in srgb, var(--aurora-2) 56%, black) 48%,
+    color-mix(in srgb, var(--aurora-3) 58%, black) 100%
+  );
+  --aurora-user-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 1px 2px rgb(18 20 26 / 0.12),
+    0 6px 16px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])[data-theme="dark"] {
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.45);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 80px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 1px 2px rgb(0 0 0 / 0.4), 0 40px 220px rgb(0 0 0 / 0.45);
+  --aurora-user-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 18%, transparent), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 6px 16px color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])[data-theme="system"] {
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.45);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 80px rgb(0 0 0 / 0.45);
+    --shadow-3: 0 1px 2px rgb(0 0 0 / 0.4), 0 40px 220px rgb(0 0 0 / 0.45);
+    --aurora-user-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 18%, transparent), 0 1px 2px rgb(0 0 0 / 0.4),
+      0 6px 16px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  }
+}
+
+/*
+ * Regeln auf geteilten Klassen: :where() hält den Präfix bei Spezifität 0, Komponenten-Regeln
+ * (Svelte-Scope-Klasse) gewinnen also weiter. Gleiche Spezifität wie .glass-panel/.ui-card in
+ * app.css, gewinnt dort über die Ladereihenfolge (themes.css nach app.css).
+ * .ui-overlay-shell (Integration-Embed) bleibt ohne Backdrop-Filter und wird wie ein Dialog behandelt.
+ */
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"]))
+  :is(.glass-panel, .ui-card):where(:not(.ui-overlay-shell)) {
+  box-shadow: var(--aurora-edge), var(--shadow-2);
+  backdrop-filter: blur(var(--blur)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.35);
+}
+
+/* Health-Karten tönen ihren Rahmen nach Status: dort nur der Glanz, keine zweite (Akzent-)Kante. */
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])) .ui-card:where(.health-card) {
+  box-shadow:
+    inset 1px 1px 0 var(--edge-light),
+    var(--shadow-2);
+}
+
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"]))
+  :is(dialog[open], .ui-overlay-shell) {
+  box-shadow: var(--aurora-edge), var(--shadow-3);
+}
+
+/*
+ * Composer: 1px-Verlaufsring innen an der Kante. z-index -1 im Stapelkontext des Composers und im Baum vor
+ * der Spotlight-Ebene (letztes Kind, ebenfalls -1): der Ring liegt also unter deren Lichtsaum und unter dem
+ * Inhalt. Der Sende-Ring ist eine Outline außerhalb der Kante und kommt ihm nicht in die Quere.
+ * Mit Fokus blendet der Ring aus: die Komponente zeichnet dann ihren Fokus-Rahmen (Cyan) samt Ring der
+ * inneren Zeile, ein violetter Saum direkt daneben würde nur eine weitere Linie dazulegen.
+ */
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])) .input-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    var(--edge-light),
+    transparent 40%,
+    transparent 60%,
+    color-mix(in srgb, var(--color-accent) 55%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0.7;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])) .input-box:focus-within::before {
+  opacity: 0;
+}
+
+/*
+ * User-Bubble: die Komponente setzt box-shadow: var(--accent-glow). Den Token nur auf der Bubble umzubiegen
+ * ersetzt den Cyan-Glow durch Innenglanz + weichen Schatten, ohne die Komponenten-Regel zu überstimmen.
+ */
+:where(:root:is(:not([data-ui-theme]), [data-ui-theme="aurora"])) .user .bubble {
+  --accent-glow: var(--aurora-user-shadow);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
    Schlicht (minimal) ── dunkles Monochrom, präzise Kanten, fast keine
    Bewegung. Der einzige Effekt: ein hauchfeiner Lichtsaum an der Oberkante.
    ════════════════════════════════════════════════════════════════════════ */
