@@ -81,6 +81,13 @@
 
   --transition-fast: 120ms ease;
   --transition-base: 160ms ease;
+  --dur-1: 80ms;
+  --dur-2: 120ms;
+  --dur-3: 160ms;
+  --dur-4: 220ms;
+  --ease-out: ease;
+  --ease-in: ease;
+  --ease-standard: ease;
   --motion-companion: 160ms ease;
   --focus-ring: 0 0 0 2px rgba(244, 244, 245, 0.55);
 }

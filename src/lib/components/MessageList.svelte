@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { fade } from "svelte/transition";
+  import { enterFade } from "../services/ui-transitions";
   import { i18n } from "../i18n";
   import MessageBubble from "./MessageBubble.svelte";
   import ChatMediaBlock from "./ChatMediaBlock.svelte";
@@ -115,10 +116,6 @@
     lastSeenCount = messages.length;
     void stickToBottom();
   });
-  const reducedMotion =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const scrollFabTransition = reducedMotion ? { duration: 0 } : { duration: 220 };
 </script>
 
 <div class="message-list-wrap">
@@ -183,7 +180,7 @@
       title={scrollFabTitle}
       aria-label={$i18n("messageList.scrollToBottom.ariaLabel")}
       onclick={() => void scrollToBottom()}
-      transition:fade={scrollFabTransition}
+      transition:fade={enterFade()}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 16 6 10h12l-6 6Z" fill="currentColor" />
@@ -215,6 +212,16 @@
     padding: var(--space-4) var(--space-5);
     scroll-behavior: smooth;
     font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .message-list {
+      scroll-behavior: auto;
+    }
+  }
+
+  :global(:root[data-reduce-motion="true"]) .message-list {
+    scroll-behavior: auto;
   }
 
   @media (min-width: 1024px) {
