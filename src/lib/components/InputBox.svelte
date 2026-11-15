@@ -1,7 +1,9 @@
 <script lang="ts">
   import { fade, scale } from "svelte/transition";
   import { flip } from "svelte/animate";
+  import { spotlight } from "../actions/spotlight";
   import { i18n } from "../i18n";
+  import { dur, prefersReducedMotion } from "../services/motion";
   import { enterFade, exitFade, enterScale, exitScale, flipMove } from "../services/ui-transitions";
 
   import SpeechControl from "./SpeechControl.svelte";
@@ -116,6 +118,15 @@
 
   let focusedPillIndex = $state<number | null>(null);
 
+  let formEl = $state<HTMLFormElement>();
+
+  /** Counts animated sends; keys the ghost so a send right after the last one restarts it. */
+  let sendPulse = $state(0);
+
+  let sendGhostVisible = $state(false);
+
+  let sendRing: Animation | null = null;
+
   const canSend = $derived(!disabled && (draft.trim().length > 0 || pendingFiles.length > 0));
 
   const attachmentHint = $derived.by(() => {
@@ -224,6 +235,61 @@
     attachmentError = "";
   }
 
+  /**
+   * Send animation: a copy of the send icon flies off the button and a ring runs once around the
+   * composer. The ring is a Web Animation on the outline, not a CSS `animation`, because several
+   * themes run their own `animation` on `.input-box` and a class-driven ring would replace it.
+   */
+  function playSendAnimation(): void {
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    sendPulse += 1;
+
+    sendGhostVisible = true;
+
+    if (!formEl || typeof formEl.animate !== "function") {
+      return;
+    }
+
+    sendRing?.cancel();
+
+    try {
+      sendRing = formEl.animate(
+        [
+          {
+            outlineStyle: "solid",
+            outlineWidth: "2px",
+            outlineColor: "color-mix(in srgb, var(--color-accent) 55%, transparent)",
+            outlineOffset: "0px",
+          },
+          {
+            outlineStyle: "solid",
+            outlineWidth: "2px",
+            outlineColor: "transparent",
+            outlineOffset: "8px",
+          },
+        ],
+        {
+          duration: dur("--dur-4"),
+          easing: getComputedStyle(formEl).getPropertyValue("--ease-out").trim() || "ease-out",
+        },
+      );
+    } catch {
+      sendRing = null;
+    }
+  }
+
+  function endSendGhost(event: AnimationEvent): void {
+    // Only the ghost's own animation, not one bubbling up from the icon inside it, and never a
+    // ghost that {#key} already replaced (ending it would remove the new one).
+    const ghost = event.currentTarget;
+    if (event.target === ghost && ghost instanceof Element && ghost.isConnected) {
+      sendGhostVisible = false;
+    }
+  }
+
   function submit(): void {
     if (!canSend) {
       return;
@@ -238,6 +304,10 @@
     attachmentError = "";
 
     resizeTextarea();
+
+    if (onSubmit) {
+      playSendAnimation();
+    }
   }
 
   function handleKeydown(event: KeyboardEvent): void {
@@ -369,8 +439,10 @@
 </script>
 
 <form
+  bind:this={formEl}
   class="input-box composer-capsule"
   class:drag-active={dragActive}
+  use:spotlight
   onsubmit={(event) => {
     event.preventDefault();
     submit();
@@ -565,6 +637,14 @@
       >
         <Icon name="send" size={14} />
       </button>
+
+      {#if sendGhostVisible}
+        {#key sendPulse}
+          <span class="send-ghost" aria-hidden="true" onanimationend={endSendGhost}>
+            <Icon name="send" size={14} />
+          </span>
+        {/key}
+      {/if}
     </div>
   </div>
 
@@ -752,6 +832,13 @@
     gap: var(--space-2);
 
     align-items: center;
+
+    /*
+     * No effect on the items (the textarea takes all free space, and `safe` keeps an overflowing row
+     * start-aligned). It parks the static position of the absolutely positioned send ghost at the
+     * end of the row, i.e. on the send button, whatever height the textarea has.
+     */
+    justify-content: safe flex-end;
   }
 
   .attach-btn,
@@ -880,6 +967,38 @@
 
   .send-btn:not(:disabled):active {
     transform: scale(0.96) translateY(0);
+  }
+
+  /*
+   * Copy of the send icon that flies off after a send. Its own element, not the button: the button
+   * turns disabled at once and the stop button can appear next to it. No insets, so it sits at its
+   * static position (see .row) over the send button and follows it if the composer moves. Removed
+   * on animationend; the base opacity keeps it invisible should the animation not run.
+   */
+  .send-ghost {
+    position: absolute;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.625rem;
+    height: 2.625rem;
+    color: var(--color-accent);
+    pointer-events: none;
+    opacity: 0;
+    animation: send-launch var(--dur-4) var(--ease-standard);
+  }
+
+  @keyframes send-launch {
+    from {
+      opacity: 0.9;
+      transform: translate(0, 0) scale(1);
+    }
+
+    to {
+      opacity: 0;
+      transform: translate(18px, -22px) scale(0.6);
+    }
   }
 
   .drop-overlay {

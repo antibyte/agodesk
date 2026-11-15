@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { spotlight } from "../actions/spotlight";
   import { i18n } from "../i18n";
   import type { ConnectionStatus, SessionStatus, SpeechProvider } from "../types/protocol";
 
@@ -143,7 +144,7 @@
   </div>
 
   <div class="settings-health-grid">
-    <article class="health-card ui-card" data-tone={connectionTone}>
+    <article class="health-card ui-card" data-tone={connectionTone} use:spotlight>
       <h3>{$i18n("settings.health.connection.title")}</h3>
       <span class="health-status ui-chip" data-tone={chipTone(connectionTone)}
         >{statusLabel(connectionTone)}</span
@@ -151,7 +152,7 @@
       <p>{connectionDetail}</p>
     </article>
 
-    <article class="health-card ui-card" data-tone={speechTone}>
+    <article class="health-card ui-card" data-tone={speechTone} use:spotlight>
       <h3>{$i18n("settings.health.speech.title")}</h3>
       <span class="health-status ui-chip" data-tone={chipTone(speechTone)}
         >{statusLabel(speechTone)}</span
@@ -159,7 +160,7 @@
       <p>{speechDetail}</p>
     </article>
 
-    <article class="health-card ui-card" data-tone={accessTone}>
+    <article class="health-card ui-card" data-tone={accessTone} use:spotlight>
       <h3>{$i18n("settings.health.access.title")}</h3>
       <span class="health-status ui-chip" data-tone={chipTone(accessTone)}
         >{statusLabel(accessTone)}</span
@@ -178,7 +179,7 @@
       {/if}
     </article>
 
-    <article class="health-card ui-card" data-tone={companionTone}>
+    <article class="health-card ui-card" data-tone={companionTone} use:spotlight>
       <h3>{$i18n("settings.health.companion.title")}</h3>
       <span class="health-status ui-chip" data-tone={chipTone(companionTone)}
         >{statusLabel(companionTone)}</span

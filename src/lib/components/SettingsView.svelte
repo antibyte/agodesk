@@ -59,6 +59,7 @@
     type UiLocaleSetting,
   } from "../i18n";
   import type { MessageKey } from "../i18n/types";
+  import { spotlight } from "../actions/spotlight";
   import { loadDeviceId } from "../services/credentials";
   import {
     clearGeminiApiKey,
@@ -87,6 +88,7 @@
   } from "../services/speech-flow";
   import { testMistralSpeechTts } from "../services/mistral-tts";
   import { applyTheme, applyUiTheme } from "../services/theme";
+  import { originFromEvent, runThemeTransition } from "../services/theme-transition";
   import LlmProvidersSection from "./LlmProvidersSection.svelte";
   import { providersState } from "../stores/providers";
   import { fetchConfigProvidersList } from "../services/providers-flow";
@@ -547,13 +549,22 @@
     radioactive: ["#0a1402", "#39ff14", "#e8ff00"],
   };
 
-  function selectUiTheme(next: UiTheme): void {
-    draftUiTheme = next;
-    // Sound-Set automatisch koppeln (danach manuell änderbar).
-    draftUiSoundTheme = UI_THEME_SOUND[next];
-    // Live-Vorschau sofort anwenden.
-    applyUiTheme(next);
-    markDirty();
+  function selectUiTheme(next: UiTheme, event?: MouseEvent): void {
+    const apply = () => {
+      draftUiTheme = next;
+      // Sound-Set automatisch koppeln (danach manuell änderbar).
+      draftUiSoundTheme = UI_THEME_SOUND[next];
+      // Live-Vorschau sofort anwenden.
+      applyUiTheme(next);
+      markDirty();
+    };
+    // Same theme again: nothing to reveal, and a view transition would swallow clicks while it runs.
+    if (next === draftUiTheme) {
+      apply();
+      return;
+    }
+    // The new theme spreads from the clicked card (instant without the API or with reduced motion).
+    runThemeTransition(apply, event ? originFromEvent(event) : null);
   }
 
   $effect(() => {
@@ -1783,6 +1794,7 @@
                     type="button"
                     class="preset-card"
                     class:selected={draftUrl === preset.url}
+                    use:spotlight
                     onclick={() => applyPreset(preset.url)}
                   >
                     <strong>{$i18n(preset.labelKey as MessageKey)}</strong>
@@ -1921,8 +1933,9 @@
                     type="button"
                     class="ui-theme-card"
                     class:selected={draftUiTheme === themeId}
+                    use:spotlight
                     aria-pressed={draftUiTheme === themeId}
-                    onclick={() => selectUiTheme(themeId)}
+                    onclick={(event) => selectUiTheme(themeId, event)}
                   >
                     <span class="ui-theme-dots" aria-hidden="true">
                       {#each UI_THEME_PREVIEW[themeId] as dot (dot)}
@@ -1951,14 +1964,18 @@
                       class="theme-card"
                       class:selected={draftTheme === mode}
                       data-theme-preview={mode}
+                      use:spotlight
                     >
                       <input
                         type="radio"
                         bind:group={draftTheme}
                         value={mode}
                         onchange={() => {
-                          applyTheme(draftTheme);
-                          markDirty();
+                          // A radio change has no click point: cross-fade instead of the reveal.
+                          runThemeTransition(() => {
+                            applyTheme(draftTheme);
+                            markDirty();
+                          });
                         }}
                       />
                       <span class="theme-icon" aria-hidden="true">{themeIcon(mode)}</span>
@@ -2006,7 +2023,11 @@
 
               <div class="sound-theme-grid">
                 {#each UI_SOUND_THEMES as soundTheme (soundTheme)}
-                  <label class="sound-theme-card" class:selected={draftUiSoundTheme === soundTheme}>
+                  <label
+                    class="sound-theme-card"
+                    class:selected={draftUiSoundTheme === soundTheme}
+                    use:spotlight
+                  >
                     <input
                       type="radio"
                       bind:group={draftUiSoundTheme}
@@ -2151,7 +2172,7 @@
               </div>
 
               <div class="locale-grid">
-                <label class="locale-card" class:selected={draftLocale === "system"}>
+                <label class="locale-card" class:selected={draftLocale === "system"} use:spotlight>
                   <input
                     type="radio"
                     name="app-locale"
@@ -2161,7 +2182,11 @@
                   <strong>{$i18n("locale.setting.system")}</strong>
                 </label>
                 {#each APP_LOCALES as appLocale (appLocale)}
-                  <label class="locale-card" class:selected={draftLocale === appLocale}>
+                  <label
+                    class="locale-card"
+                    class:selected={draftLocale === appLocale}
+                    use:spotlight
+                  >
                     <input
                       type="radio"
                       name="app-locale"
@@ -2720,6 +2745,7 @@
                           <label
                             class="provider-card"
                             class:selected={draftSpeech.provider === provider}
+                            use:spotlight
                           >
                             <input
                               type="radio"
@@ -4382,8 +4408,9 @@
     box-shadow: var(--focus-ring);
   }
 
-  .preset-card span:last-child,
-  .theme-card span:last-child {
+  /* The spotlight layer is appended as the last child, so the description is one of the last two. */
+  .preset-card span:nth-last-child(-n + 2),
+  .theme-card span:nth-last-child(-n + 2) {
     font-size: 0.8125rem;
     color: var(--color-muted);
   }

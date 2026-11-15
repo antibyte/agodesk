@@ -111,6 +111,19 @@
     0 0 0 2px color-mix(in srgb, var(--color-bg) 82%, transparent),
     0 0 0 4px color-mix(in srgb, var(--color-companion) 55%, transparent);
 
+  /*
+   * Cursor spotlight (use:spotlight). Size is the reach of the lit edge around the pointer. Fill and ring are
+   * separate alphas: the ring is the lit edge and carries the effect, the fill is a faint wash behind the text and
+   * stays low (it costs text contrast, most of all on dark surfaces). Strength switches it off at 0 (Minimal).
+   * Dark values live in the dark blocks below; themes with a fixed scheme set their own. The colour is the
+   * accent, not the companion colour: that one follows data-companion-state and would turn every card red on error.
+   */
+  --spotlight-color: var(--color-accent);
+  --spotlight-size: 300px;
+  --spotlight-strength: 1;
+  --spotlight-fill: 8%;
+  --spotlight-ring: 95%;
+
   --z-base: 0;
   --z-banner: 10;
   --z-status: 20;
@@ -291,6 +304,8 @@
   --focus-ring:
     0 0 0 2px color-mix(in srgb, var(--color-bg) 82%, transparent),
     0 0 0 4px color-mix(in srgb, var(--color-companion) 55%, transparent);
+  --spotlight-fill: 4%;
+  --spotlight-ring: 100%;
 
   --z-base: 0;
   --z-banner: 10;
@@ -380,6 +395,8 @@
       0 24px 64px color-mix(in srgb, var(--color-companion) 18%, transparent),
       0 0 0 1px color-mix(in srgb, var(--color-companion) 14%, transparent),
       inset 0 1px 0 var(--edge-light);
+    --spotlight-fill: 4%;
+    --spotlight-ring: 100%;
   }
 }
 
@@ -774,6 +791,93 @@ select {
   cursor: not-allowed;
 }
 
+/* ── Cursor spotlight (use:spotlight) ── */
+/*
+ * The layer sits behind the content of its host (z-index -1 inside the stacking context of the host), so
+ * the light never covers text, chips or colour swatches. That needs a stacking context on the host,
+ * otherwise the layer would drop behind the background of the host: hence isolation.
+ *
+ * Two parts, both inside the box of the host (nothing depends on overflow) and both faded out around the
+ * pointer with the same bell-shaped falloff, so on small cards the light stays on the side of the pointer
+ * instead of lighting the whole card: a faint fill (::before) and the lit edge (::after), a 1px rim plus a
+ * narrow inner glow that stays inside the padding of the host, clear of its text.
+ */
+:where(.ui-spotlight) {
+  position: relative;
+  isolation: isolate;
+}
+
+.ui-spotlight-layer {
+  --spotlight-at: var(--spot-x, 50%) var(--spot-y, 0%);
+  --spotlight-falloff:
+    #000, rgb(0 0 0 / 0.72) 25%, rgb(0 0 0 / 0.26) 50%, rgb(0 0 0 / 0.05) 75%, transparent;
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.ui-spotlight-layer::before,
+.ui-spotlight-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.ui-spotlight-layer::before {
+  background: color-mix(in srgb, var(--spotlight-color) var(--spotlight-fill), transparent);
+  -webkit-mask-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.55) circle at var(--spotlight-at),
+    var(--spotlight-falloff)
+  );
+  mask-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.55) circle at var(--spotlight-at),
+    var(--spotlight-falloff)
+  );
+}
+
+.ui-spotlight-layer::after {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--spotlight-color) var(--spotlight-ring), transparent),
+    inset 0 0 10px 1px
+      color-mix(in srgb, var(--spotlight-color) calc(var(--spotlight-ring) * 0.6), transparent);
+  -webkit-mask-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.85) circle at var(--spotlight-at),
+    var(--spotlight-falloff)
+  );
+  mask-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.85) circle at var(--spotlight-at),
+    var(--spotlight-falloff)
+  );
+}
+
+.ui-spotlight[data-spot="on"] > .ui-spotlight-layer {
+  opacity: var(--spotlight-strength);
+}
+
+/* ── Theme switch (View Transitions API) ── */
+/*
+ * Set by runThemeTransition (theme-transition.ts) only while a switch picked in settings runs:
+ * "reveal" grows the new theme as a circle from the clicked card (clip-path from JS), "fade"
+ * cross-fades (light/dark/system). Startup, save and discard never get here.
+ */
+:root[data-theme-transition]::view-transition-old(root),
+:root[data-theme-transition]::view-transition-new(root) {
+  animation-duration: var(--dur-4);
+  animation-timing-function: var(--ease-standard);
+}
+
+:root[data-theme-transition="reveal"]::view-transition-old(root),
+:root[data-theme-transition="reveal"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* ── Banner tones ── */
 .banner-glass {
   position: relative;
@@ -984,6 +1088,17 @@ select {
 
 :root[data-companion-state="disconnected"] {
   --color-companion: var(--color-muted);
+}
+
+/*
+ * Registered so a colour that sits inside a non-interpolable value (a gradient, a keyframe) can
+ * still cross-fade between companion states: the element copies --color-companion into
+ * --orb-color and transitions it locally. Never transitioned on :root.
+ */
+@property --orb-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
 
 :root[data-reduce-motion="true"] *,

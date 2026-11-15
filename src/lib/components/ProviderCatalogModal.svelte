@@ -1,6 +1,7 @@
 <script lang="ts">
   import { focusTrap } from "../actions/focusTrap";
   import { dialogModal } from "../actions/dialogModal";
+  import { spotlight } from "../actions/spotlight";
   import { i18n } from "../i18n";
   import { filterSelectableCatalogEntries } from "../services/provider-display";
   import type { ConfigProviderCatalogEntry } from "../types/protocol";
@@ -40,7 +41,12 @@
       <ul class="catalog-list">
         {#each selectableEntries as entry (entry.id)}
           <li>
-            <button type="button" class="catalog-item" onclick={() => onSelect?.(entry)}>
+            <button
+              type="button"
+              class="catalog-item"
+              onclick={() => onSelect?.(entry)}
+              use:spotlight
+            >
               <span class="catalog-name">{entry.name}</span>
               {#if entry.base_url}
                 <span class="catalog-base-url">{entry.base_url}</span>

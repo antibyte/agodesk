@@ -4,6 +4,7 @@
   import { APP_LOCALES, LOCALE_LABELS, type UiLocaleSetting } from "../i18n/locales";
   import { focusTrap } from "../actions/focusTrap";
   import { dialogModal } from "../actions/dialogModal";
+  import { spotlight } from "../actions/spotlight";
   import { enterFly, exitFade } from "../services/ui-transitions";
   import type { MessageKey } from "../i18n/types";
 
@@ -90,7 +91,7 @@
 
         {#if step === 0}
           <div class="locale-grid">
-            <label class="locale-card" class:selected={locale === "system"}>
+            <label class="locale-card" class:selected={locale === "system"} use:spotlight>
               <input
                 type="radio"
                 checked={locale === "system"}
@@ -99,7 +100,7 @@
               <strong>{$i18n("locale.setting.system")}</strong>
             </label>
             {#each APP_LOCALES as appLocale (appLocale)}
-              <label class="locale-card" class:selected={locale === appLocale}>
+              <label class="locale-card" class:selected={locale === appLocale} use:spotlight>
                 <input
                   type="radio"
                   checked={locale === appLocale}

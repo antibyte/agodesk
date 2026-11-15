@@ -533,15 +533,27 @@
     border-radius: var(--radius-full);
     background: var(--aurora-gradient);
     box-shadow: var(--accent-glow);
-    transition: transform var(--motion-companion);
+    transition:
+      transform var(--motion-companion),
+      box-shadow var(--dur-4) var(--ease-standard);
   }
 
+  /*
+   * Border and shadow follow the companion state through ordinary transitions. The pulse keyframes
+   * below cannot be transitioned, so they read the colour from --orb-color (registered in app.css),
+   * which this element blends itself.
+   */
   .companion-orb-ring {
+    --orb-color: var(--color-companion);
     position: absolute;
     inset: 0;
     border-radius: var(--radius-full);
     border: 1px solid color-mix(in srgb, var(--color-companion) 45%, transparent);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-companion) 12%, transparent);
+    transition:
+      border-color var(--dur-4) var(--ease-standard),
+      box-shadow var(--dur-4) var(--ease-standard),
+      --orb-color var(--dur-4) var(--ease-standard);
   }
 
   .companion-orb[data-status="disconnected"],
@@ -570,11 +582,11 @@
   @keyframes status-ring-pulse {
     0%,
     100% {
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-companion) 18%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--orb-color) 18%, transparent);
     }
 
     50% {
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-companion) 32%, transparent);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--orb-color) 32%, transparent);
     }
   }
 

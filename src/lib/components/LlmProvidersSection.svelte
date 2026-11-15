@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import { get } from "svelte/store";
   import type { UnlistenFn } from "@tauri-apps/api/event";
+  import { spotlight } from "../actions/spotlight";
   import { i18n } from "../i18n";
   import { toastService } from "../services/toast";
   import { providersState } from "../stores/providers";
@@ -592,7 +593,7 @@
           {@const missingFields = providerEffectiveMissingFields(provider)}
           {@const hasWarnings = providerListHasWarnings(provider)}
           {@const cardFeedback = providerFeedback[provider.id]}
-          <li class="provider-card" class:expanded>
+          <li class="provider-card" class:expanded use:spotlight>
             <button
               type="button"
               class="provider-toggle"

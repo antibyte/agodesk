@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { spotlight } from "../actions/spotlight";
   import { i18n } from "../i18n";
   import PersonaAvatar from "./PersonaAvatar.svelte";
   import type { CompanionPresenceState } from "../services/companion-presence";
@@ -34,7 +35,7 @@
   }: Props = $props();
 </script>
 
-<section class="companion-card aurora-edge" data-tone={state.tone} class:compact>
+<section class="companion-card aurora-edge" data-tone={state.tone} class:compact use:spotlight>
   <div class="companion-visual">
     <div class="avatar-wrap">
       <div class="avatar-aura" aria-hidden="true"></div>
