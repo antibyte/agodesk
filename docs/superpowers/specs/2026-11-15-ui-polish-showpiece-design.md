@@ -72,14 +72,14 @@ Minimal überschreibt die Dauern nach unten und nutzt `ease`, passend zu seinen 
 | Overflow-Menü (`StatusBar`) | Scale plus Fade aus der oberen rechten Ecke, `--dur-2` | Fade, `--dur-1` |
 | Native Dialoge | Fade, Scale 0.97 → 1, 8 px Anstieg, `--dur-3`. `::backdrop` blendet ein. | keiner |
 | `IntegrationEmbedModal` | nur der Scrim blendet ein | keiner. Die Shell bleibt ohne Animation, weil das native Overlay ihre Bounds misst. |
-| Approval-Schiene | Banner steigt auf und blendet ein, `--dur-3` | Fade, `--dur-1` |
-| Chat ↔ Einstellungen | wie heute | Die Settings-Shell blendet aus (`--dur-2`), beide Views liegen währenddessen in derselben Grid-Zelle. |
+| Approval-Schiene | Banner steigt auf und blendet ein, `--dur-3` | keiner. Eine Freigabe verschwindet sofort; beim Wechsel der Art stünden sonst kurz zwei Banner übereinander. |
+| Chat ↔ Einstellungen | wie heute | Die Settings-Shell blendet aus (`--dur-2`) und liegt währenddessen über der Chat-View, ohne das Layout zu verschieben. |
 | Settings-Sektion | Fade plus 6 px Anstieg, `--dur-3`. Scroll springt auf den Anfang. | keiner |
 | Speech-Sub-Tabs | wie Settings-Sektion | keiner |
 | Onboarding-Schritt | Fly richtungsabhängig (vor: von rechts, zurück: von links). Fortschrittspunkte animieren. | Overlay blendet beim Schließen aus. |
 | Composer: Anhang-Chips | wie heute (`spring-in`) | Scale plus Fade, Nachbarn rücken per `flip` nach |
 | Composer: Drop-Overlay, Hinweis, Fehler, Transkript | Fade, `--dur-2` | Fade, `--dur-1` |
-| Composer: Senden ↔ Stopp | Crossfade mit leichtem Scale | — |
+| Composer: Senden ↔ Stopp | Der neue Button poppt ein (Scale plus Fade). Kein Crossfade, damit nie zwei Buttons nebeneinander stehen. | — |
 | Medien im Chat | Fade beim `load`-Event, Muster von `PersonaAvatar.svelte:123-138` | — |
 | Provider-Details | Chevron dreht per CSS. Details blenden ein. | keiner |
 | Dirty-Badge und Footer in den Einstellungen | Anstieg plus Fade | Fade |
@@ -94,10 +94,10 @@ Regeln für alle Exits:
 
 ## 3. Chat-Feel
 
-- **Eingang neuer Nachrichten:** Der Stagger hängt heute am Listenindex (`MessageBubble.svelte:32`), neue Antworten ab Index 8 warten deshalb 320 ms. Künftig gilt: Stagger nur für den ersten Schwung beim Kaltstart. Später eintreffende Nachrichten animieren sofort. Nachrichten, die bei der Rückkehr aus den Einstellungen schon da waren, animieren gar nicht.
+- **Eingang neuer Nachrichten:** Der Stagger hängt heute am Listenindex (`MessageBubble.svelte:32`), neue Antworten ab Index 8 warten deshalb 320 ms. Künftig gilt: Eine einzeln eintreffende Nachricht animiert sofort. Kommen mehrere auf einmal (Kaltstart, Verlauf laden), staffeln sie sich ab dem Anfang des Schubs, gedeckelt bei 320 ms. Nachrichten, die bei der Rückkehr aus den Einstellungen schon da waren, animieren gar nicht.
 - **Bubble-Animation:** `opacity`, `translate` und Scale 0.98 → 1, ohne den heutigen `filter: blur(4px)`. Nutzer-Bubbles kommen von unten rechts, Antworten von links.
 - **Streaming-Caret:** blinkender Strich am Ende des letzten Textblocks (Absatz, Listenpunkt, Überschrift), rein per CSS. Bei reduzierter Bewegung steht er still.
-- **Übergabe Orb → Antwort:** Die erste Streaming-Bubble blendet an der Stelle des Orbs mit `--dur-2` ein.
+- **Übergabe Orb → Antwort:** Die erste Streaming-Bubble erscheint an der Stelle des Orbs mit der normalen Bubble-Animation und ohne Verzögerung.
 - **Code-Kopieren:** Das Icon wechselt mit kurzem Pop zur Bestätigung. Der Button bekommt Pressed und Fokus-Ring.
 
 Die Entscheidung „animiert diese Nachricht, und mit welcher Verzögerung" liegt in einer reinen Funktion mit Unit-Test.
@@ -108,7 +108,7 @@ Die Entscheidung „animiert diese Nachricht, und mit welcher Verzögerung" lieg
 - `.ui-btn-ghost` wird Alias von `.ui-btn.ghost` (heute an 7 Stellen benutzt und ungestylt). `.ui-btn-icon` und `.ui-btn-link` bekommen Hover, Pressed und Fokus.
 - Fehlende Zustände werden ergänzt bei: Composer-Icons, Fenster-Buttons (Min/Max), Overflow-Einträgen, Artifact-Tabs, Activity-Zeilen, Session-Einträgen, Katalog- und Webhost-Einträgen, Provider-Toggle, Toast-Schließen.
 - Einstellungen: `accent-color` für Checkboxen, Radios und Slider. Radio-Karten bekommen Hover, Pressed und einen Fokus-Ring per `:focus-within`. Nav-Einträge bekommen Pressed, Speech-Sub-Tabs alle Zustände. Deaktivierte Felder werden abgedunkelt.
-- Globaler Fallback: `:where(button, a, select, textarea, [role="button"]):focus-visible` nutzt `--focus-ring`. `:where()` hält die Spezifität bei null, Komponenten können weiter überschreiben.
+- Globaler Fallback: `:where(button, a, select, textarea, [role="button"], [role="tab"]):focus-visible` bekommt eine Outline in Akzentfarbe. `:where()` hält die Spezifität bei null, Komponenten können weiter überschreiben. Bewusst Outline statt `--focus-ring`: Der Ring ist ein `box-shadow` und würde von Komponenten-Schatten verdrängt, während ein mitgesetztes `outline: none` den Fokus dann ganz unsichtbar machte.
 - `CompanionPresenceCard` verliert den Hover-Lift (die Karte ist nicht klickbar) und bekommt stattdessen das Spotlight.
 - Scrollbar-Hover: `color-mix(… 160% …)` (`app.css:747`) ist ungültig und wird korrigiert.
 
@@ -136,8 +136,8 @@ Ein weicher Lichtkegel folgt dem Mauszeiger über ausgewählte Flächen und hell
 
 ### Sende-Animation
 
-- Das Sende-Icon startet nach oben rechts und blendet aus (`--dur-2`), dann federt es von unten links zurück (`--dur-3`).
-- Der Composer-Rand leuchtet einmal in der Akzentfarbe auf (`--dur-4`).
+- Ein Abbild des Sende-Icons startet vom Button nach oben rechts und blendet aus (`--dur-4`). Es ist ein eigenes Element, weil der Sende-Button beim Senden dem Stopp-Button weichen kann.
+- Um den Composer läuft einmal ein Ring in Akzentfarbe nach außen (`--dur-4`). Der Ring ist eine Outline, damit der Schatten des Composers stehen bleibt.
 - Die neue Nutzer-Bubble steigt von unten rechts auf (siehe Abschnitt 3).
 - Läuft nur bei tatsächlichem Senden. Bei reduzierter Bewegung entfällt sie.
 
@@ -147,16 +147,17 @@ Ein weicher Lichtkegel folgt dem Mauszeiger über ausgewählte Flächen und hell
 - Das neue Theme breitet sich als Kreis von der angeklickten Karte aus (`--dur-4`). Ohne bekannte Klickposition gibt es einen Crossfade.
 - Ohne API-Unterstützung, beim App-Start und bei reduzierter Bewegung bleibt der Wechsel sofort.
 
-### Companion-Orb und Glow
+### Companion-Orb
 
-- Die Orb-Farbe überblendet zwischen den Companion-Zuständen. Dafür wird eine lokale Property per `@property` registriert und nur am Orb und an der Presence-Card transitioniert, nicht an `:root`.
-- Der Composer bekommt bei Fokus einen Verlaufsring in den Aurora-Farben. Primär-Buttons blenden ihren Glow weich ein.
+- Die Orb-Farbe überblendet zwischen den Companion-Zuständen, am Orb der Statusleiste und an der Presence-Card. Wo die Farbe in einem Verlauf steckt, wird dafür eine lokale Property `--orb-color` per `@property` registriert. Transitioniert wird nur an diesen Elementen, nicht an `:root`.
+- Primär-Buttons blenden ihren Glow bereits durch die Zustands-Arbeit aus Abschnitt 4 weich ein.
 
 ### Aurora-Refresh
 
 Gilt nur für Aurora.
 
-- **Verlaufskante:** Glasflächen (`.glass-panel`, `.ui-card`, Composer, Statusleiste, Dialoge) bekommen eine 1-px-Kante mit Verlauf: hell oben links, transparent in der Mitte, Akzent unten rechts.
+- **Kantenlicht:** Generische Glasflächen (`.glass-panel`, `.ui-card`, Dialoge) bekommen eine zweifarbige 1-px-Innenkante: hell oben und links, Akzent unten und rechts. Das läuft über `box-shadow`, ohne Pseudo-Element und ohne `position` zu setzen, damit schwebende Panels nicht verrutschen.
+- **Verlaufsring:** Composer und Antwort-Bubbles bekommen einen echten 1-px-Verlaufsring. Am Composer wird er bei Fokus kräftiger.
 - **Glastiefe:** `backdrop-filter` bekommt zusätzlich `saturate`. Schatten werden zweilagig (enger Kontaktschatten plus weicher Umgebungsschatten). Das innere Kantenlicht oben wird kräftiger.
 - **Bubbles:** Antworten als Glas mit Verlaufskante. Nutzer-Bubbles mit Aurora-Verlauf, innerem Glanzlicht und weichem farbigem Schatten. Textkontrast bleibt bei mindestens 4,5 : 1.
 - **Körnung:** eine einzige statische SVG-Noise-Ebene (Data-URI) auf dem Fensterhintergrund gegen Banding.
