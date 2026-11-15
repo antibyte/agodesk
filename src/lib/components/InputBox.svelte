@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { fade, scale } from "svelte/transition";
+  import { flip } from "svelte/animate";
   import { i18n } from "../i18n";
+  import { enterFade, exitFade, enterScale, exitScale, flipMove } from "../services/ui-transitions";
 
   import SpeechControl from "./SpeechControl.svelte";
   import Icon from "./Icon.svelte";
@@ -378,20 +381,35 @@
   ondrop={handleDrop}
 >
   {#if dragActive}
-    <div class="drop-overlay" role="status" aria-live="polite">
+    <div
+      class="drop-overlay"
+      role="status"
+      aria-live="polite"
+      in:fade={enterFade()}
+      out:fade={exitFade()}
+    >
       <strong>{$i18n("inputBox.attachments.dropHere.title")}</strong>
       <span>{$i18n("inputBox.attachments.dropHere.description")}</span>
     </div>
   {/if}
 
   {#if composerHint}
-    <p class="hint">{composerHint}</p>
+    <p class="hint" in:fade={enterFade()} out:fade={exitFade()}>{composerHint}</p>
   {/if}
 
   {#if pendingFiles.length > 0}
-    <ul class="pending-list" aria-label={$i18n("inputBox.attachments.pending.ariaLabel")}>
+    <ul
+      class="pending-list"
+      aria-label={$i18n("inputBox.attachments.pending.ariaLabel")}
+      out:fade={exitFade()}
+    >
       {#each pendingFiles as file, index (file.name + file.size)}
-        <li class="pending-chip" class:focused={focusedPillIndex === index}>
+        <li
+          class="pending-chip"
+          class:focused={focusedPillIndex === index}
+          animate:flip={flipMove()}
+          out:scale={exitScale()}
+        >
           <span class="pending-name">{file.name}</span>
 
           <button
@@ -410,7 +428,9 @@
   {/if}
 
   {#if attachmentError}
-    <p class="attachment-error" role="alert">{attachmentError}</p>
+    <p class="attachment-error" role="alert" in:fade={enterFade()} out:fade={exitFade()}>
+      {attachmentError}
+    </p>
   {/if}
 
   {#if speechTranscript.trim() || vadLoading}
@@ -418,6 +438,8 @@
       class="speech-transcript"
       role="status"
       aria-label={$i18n("inputBox.partialTranscript.ariaLabel")}
+      in:fade={enterFade()}
+      out:fade={exitFade()}
     >
       {#if vadLoading && !speechTranscript.trim()}
         {$i18n("speechBanner.vad.loading")}
@@ -526,6 +548,7 @@
           aria-label={$i18n("chatView.stop.ariaLabel")}
           title={$i18n("chatView.stop.title")}
           onclick={() => onStop?.()}
+          in:scale={enterScale(0.8)}
         >
           <Icon name="stop" size={14} />
         </button>
@@ -648,7 +671,7 @@
     font-size: 0.75rem;
 
     max-width: 100%;
-    animation: spring-in 320ms var(--ease-spring) both;
+    animation: spring-in 320ms var(--ease-spring) backwards;
   }
 
   .pending-name {

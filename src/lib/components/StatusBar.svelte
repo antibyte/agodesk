@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fade, scale } from "svelte/transition";
   import { i18n } from "../i18n";
   import type { ConnectionStatus, SessionStatus, ThemeMode } from "../types/protocol";
   import { hasAdvertisedRemoteDesktopCapture } from "../types/protocol";
@@ -7,6 +8,7 @@
   import WindowControls from "./WindowControls.svelte";
   import Icon from "./Icon.svelte";
   import { returnFocusToTrigger, setFocusTrigger } from "../actions/focusTrap";
+  import { enterScale, exitFade } from "../services/ui-transitions";
   import type { CompanionPresenceTone } from "../services/companion-presence";
   import type { CompanionState } from "../services/companion-state";
 
@@ -356,6 +358,8 @@
           role="menu"
           tabindex="-1"
           onkeydown={handleOverflowKeydown}
+          in:scale={enterScale()}
+          out:fade={exitFade()}
         >
           {#if historyEnabled}
             <button
@@ -713,6 +717,9 @@
     z-index: var(--z-panel);
     display: grid;
     gap: var(--space-1);
+    transform-origin: top right;
+    /* The status bar already blurs, so the menu cannot: keep it (nearly) opaque to stay readable. */
+    background: color-mix(in srgb, var(--color-surface-solid) 97%, transparent);
   }
 
   .overflow-item {

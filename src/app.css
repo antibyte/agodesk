@@ -882,7 +882,8 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -987,7 +988,8 @@ select {
 
 :root[data-reduce-motion="true"] *,
 :root[data-reduce-motion="true"] *::before,
-:root[data-reduce-motion="true"] *::after {
+:root[data-reduce-motion="true"] *::after,
+:root[data-reduce-motion="true"] *::backdrop {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
@@ -1059,11 +1061,11 @@ select {
 }
 
 .spring-enter {
-  animation: spring-in 420ms var(--ease-spring) both;
+  animation: spring-in 420ms var(--ease-spring) backwards;
 }
 
 .view-transition-enter {
-  animation: view-enter-shell 380ms var(--ease-spring) forwards;
+  animation: view-enter-shell 380ms var(--ease-spring) backwards;
 }
 
 @keyframes view-enter-shell {
@@ -1119,6 +1121,12 @@ select {
   }
 }
 
+@keyframes ui-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 .ui-enter-fade {
   animation: ui-fade-in var(--dur-2) var(--ease-out) backwards;
 }
@@ -1147,12 +1155,19 @@ dialog[open] {
   -webkit-backdrop-filter: none;
   overflow: auto;
   box-shadow: var(--shadow-3);
+  animation: ui-pop-in var(--dur-3) var(--ease-out) backwards;
 }
 
 dialog[open]::backdrop {
   background: var(--color-backdrop);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  animation: ui-fade-in var(--dur-2) var(--ease-out) backwards;
+}
+
+/* A dialog that leaves through a Svelte outro marks itself, so its scrim fades with it. */
+dialog[open].is-closing::backdrop {
+  animation: ui-fade-out var(--dur-1) var(--ease-in) forwards;
 }
 
 dialog[open].onboarding-dialog {
@@ -1171,6 +1186,7 @@ dialog[open].onboarding-dialog {
   background: var(--color-backdrop);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  animation: ui-fade-in var(--dur-2) var(--ease-out) backwards;
 }
 
 .ui-overlay-shell {

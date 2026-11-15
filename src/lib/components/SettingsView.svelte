@@ -145,6 +145,8 @@
     type OpenPetsPetListItem,
     type OpenPetsStatusResult,
   } from "../services/openpets-flow";
+  import { fade } from "svelte/transition";
+  import { exitFade } from "../services/ui-transitions";
   import WindowControls from "./WindowControls.svelte";
   import SettingsHealthSummary from "./SettingsHealthSummary.svelte";
   import HotkeyField from "./HotkeyField.svelte";
@@ -282,6 +284,7 @@
 
   let activeSection = $state<SettingsSection>("connection");
   let speechSubSection = $state<SpeechSubSection>("provider");
+  let settingsContentEl = $state<HTMLElement | null>(null);
   let draftUrl = $state("");
   let draftTheme = $state<ThemeMode>("system");
   let draftUiTheme = $state<UiTheme>("aurora");
@@ -557,6 +560,12 @@
     if (initialSection) {
       activeSection = initialSection;
     }
+  });
+
+  // A new section starts at the top, not at the scroll offset of the previous one.
+  $effect(() => {
+    void activeSection;
+    if (settingsContentEl) settingsContentEl.scrollTop = 0;
   });
 
   $effect(() => {
@@ -1662,7 +1671,7 @@
     </div>
     <div class="header-actions">
       {#if dirty}
-        <span class="dirty-badge ui-chip" data-tone="warning">
+        <span class="dirty-badge ui-chip ui-enter-rise" data-tone="warning">
           {$i18n("settings.unsavedBadge")}
         </span>
       {/if}
@@ -1734,7 +1743,7 @@
       {/each}
     </nav>
 
-    <div class="settings-content">
+    <div class="settings-content" bind:this={settingsContentEl}>
       {#key activeSection}
         <div class="section-panel">
           {#if activeSection === "connection"}
@@ -2665,433 +2674,433 @@
                 {/each}
               </nav>
 
-              {#if speechSubSection === "provider"}
-                <label class="field checkbox-field">
-                  <input type="checkbox" bind:checked={draftSpeech.enabled} onchange={markDirty} />
-                  <span>{$i18n("settings.speech.enable")}</span>
-                </label>
-
-                {#if isDesktopShell()}
-                  <div class="field">
-                    <span class="field-label">{$i18n("settings.speech.hotkey.title")}</span>
-                    <p class="help">{$i18n("settings.speech.hotkey.help")}</p>
-                    <HotkeyField
-                      value={draftSpeechHotkey}
-                      defaultHotkey={DEFAULT_SPEECH_HOTKEY}
-                      analyze={analyzeSpeechHotkey}
-                      i18nPrefix="settings.speech.hotkey"
-                      disabled={!draftSpeech.enabled}
-                      onchange={(next) => {
-                        draftSpeechHotkey = next;
-                        markDirty();
-                      }}
-                    />
-                    {#if draftSpeechHotkey.trim() && draftShowWindowHotkey.trim()}
-                      {@const speechAnalysis = analyzeSpeechHotkey(draftSpeechHotkey)}
-                      {@const windowAnalysis = analyzeShowWindowHotkey(draftShowWindowHotkey)}
-                      {#if speechAnalysis.normalized && speechAnalysis.normalized === windowAnalysis.normalized}
-                        <p class="help warning">
-                          {$i18n("settings.speech.hotkey.conflictWarning")}
-                        </p>
-                      {/if}
-                    {/if}
-                  </div>
-                {/if}
-
-                <fieldset class="provider-fieldset" disabled={!draftSpeech.enabled}>
-                  <legend>{$i18n("settings.speech.provider.legend")}</legend>
-                  <div class="provider-grid">
-                    {#each SPEECH_PROVIDERS as provider (provider)}
-                      <label
-                        class="provider-card"
-                        class:selected={draftSpeech.provider === provider}
-                      >
-                        <input
-                          type="radio"
-                          name="speech-provider"
-                          value={provider}
-                          checked={draftSpeech.provider === provider}
-                          onchange={() => setSpeechProvider(provider)}
-                        />
-                        <span class="provider-title">
-                          {$i18n(`settings.speech.provider.${provider}.title` as MessageKey)}
-                        </span>
-                        <span class="provider-hint">
-                          {$i18n(`settings.speech.provider.${provider}.hint` as MessageKey)}
-                        </span>
-                      </label>
-                    {/each}
-                  </div>
-                </fieldset>
-
-                {#if isHybridSpeechSelected || isOfflineSpeechSelected}
-                  <p class="help">{$i18n("settings.speech.provider.localEngineHelp")}</p>
-                {/if}
-
-                {#if isCloudRealtimeSpeechSelected}
-                  <label class="field checkbox-field">
-                    <input
-                      type="checkbox"
-                      checked={draftSpeech.voiceResponses}
-                      onchange={(event) => {
-                        draftSpeech = {
-                          ...draftSpeech,
-                          voiceResponses: (event.currentTarget as HTMLInputElement).checked,
-                        };
-                        markDirty();
-                      }}
-                      disabled={!draftSpeech.enabled}
-                    />
-                    <span
-                      >{$i18n(
-                        `settings.speech.voiceResponses.${draftSpeech.provider}` as MessageKey,
-                      )}</span
-                    >
-                  </label>
-                  <p class="help">
-                    {$i18n(
-                      `settings.speech.voiceResponsesHelp.${draftSpeech.provider}` as MessageKey,
-                    )}
-                  </p>
-                {/if}
-
-                {#if isHybridSpeechSelected || isOfflineSpeechSelected}
-                  <p class="help">{$i18n("settings.speech.localVoiceResponsesHelp")}</p>
-                {/if}
-
-                <label class="field">
-                  <span class="field-label">{$i18n("settings.chatTtsMode.title")}</span>
-                  <select bind:value={draftChatTtsMode} onchange={() => markDirty()}>
-                    {#each CHAT_TTS_MODES as mode (mode)}
-                      <option value={mode}
-                        >{$i18n(`settings.chatTtsMode.${mode}` as MessageKey)}</option
-                      >
-                    {/each}
-                  </select>
-                </label>
-
-                <label class="field checkbox-field">
-                  <input
-                    type="checkbox"
-                    checked={draftSpeech.autoSendToAuraGo}
-                    onchange={(event) =>
-                      setSpeechAutoSend((event.currentTarget as HTMLInputElement).checked)}
-                    disabled={!draftSpeech.enabled}
-                  />
-                  <span>{$i18n("settings.speech.autoSend")}</span>
-                </label>
-
-                {#if speechAgentConflict}
-                  <p class="help warn">{$i18n("settings.speech.agentModeConflict")}</p>
-                {/if}
-
-                <label class="field checkbox-field">
-                  <input
-                    type="checkbox"
-                    checked={draftSpeech.agentMode}
-                    onchange={(event) =>
-                      setSpeechAgentMode((event.currentTarget as HTMLInputElement).checked)}
-                    disabled={!draftSpeech.enabled}
-                  />
-                  <span>{$i18n("settings.speech.agentMode")}</span>
-                </label>
-                <p class="help">
-                  {$i18n(`settings.speech.modeExclusionHelp.${draftSpeech.provider}` as MessageKey)}
-                </p>
-                <p class="help">
-                  {$i18n(`settings.speech.agentModeHelp.${draftSpeech.provider}` as MessageKey)}
-                </p>
-                <p class="help">{$i18n("settings.speech.manualEditHelp")}</p>
-
-                {#if isCloudRealtimeSpeechSelected}
-                  <label class="field">
-                    <span class="field-label">{$i18n("settings.speech.modelId.label")}</span>
-                    <input
-                      type="text"
-                      bind:value={draftSpeech.modelId}
-                      oninput={markDirty}
-                      placeholder={isGrokSpeechSelected
-                        ? DEFAULT_GROK_VOICE_MODEL
-                        : $i18n("settings.speech.modelId.placeholder")}
-                      disabled={!draftSpeech.enabled}
-                    />
-                  </label>
-                {/if}
-
-                <label class="field">
-                  <span class="field-label">{$i18n("settings.speech.language.label")}</span>
-                  <input
-                    type="text"
-                    bind:value={draftSpeech.language}
-                    oninput={markDirty}
-                    placeholder={draftSpeechLanguage}
-                    disabled={!draftSpeech.enabled}
-                  />
-                </label>
-
-                {#if isGeminiSpeechSelected}
-                  <label class="field">
-                    <span class="field-label"
-                      >{$i18n("settings.speech.voiceName.label.gemini_live")}</span
-                    >
-                    <select
-                      bind:value={draftSpeech.voiceName}
-                      onchange={markDirty}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      {#each GEMINI_VOICE_OPTIONS as voice (voice)}
-                        <option value={voice}>{voice}</option>
-                      {/each}
-                    </select>
-                  </label>
-                {/if}
-
-                {#if isGrokSpeechSelected}
-                  <label class="field">
-                    <span class="field-label"
-                      >{$i18n("settings.speech.voiceName.label.grok_voice")}</span
-                    >
-                    <select
-                      bind:value={draftSpeech.voiceName}
-                      onchange={markDirty}
-                      disabled={!draftSpeech.enabled || grokVoicesLoading}
-                    >
-                      {#each grokVoiceSelectOptions as voice (voice.voiceId)}
-                        <option value={voice.voiceId}>{grokVoiceOptionLabel(voice)}</option>
-                      {/each}
-                    </select>
-                  </label>
-                  <label class="field">
-                    <span class="field-label">{$i18n("settings.speech.grokVoiceCustomId")}</span>
-                    <input
-                      type="text"
-                      value={draftSpeech.voiceName}
-                      oninput={(event) => {
-                        draftSpeech = {
-                          ...draftSpeech,
-                          voiceName: (event.currentTarget as HTMLInputElement).value
-                            .trim()
-                            .toLowerCase(),
-                        };
-                        markDirty();
-                      }}
-                      placeholder={$i18n("settings.speech.grokVoiceCustomIdPlaceholder")}
-                      disabled={!draftSpeech.enabled}
-                      autocomplete="off"
-                      spellcheck="false"
-                    />
-                  </label>
-                  <div class="action-row">
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary"
-                      onclick={() => void refreshGrokVoiceCatalog()}
-                      disabled={!draftSpeech.enabled || grokVoicesLoading}
-                    >
-                      {grokVoicesLoading
-                        ? $i18n("settings.speech.grokVoices.loading")
-                        : $i18n("settings.speech.grokVoices.refresh")}
-                    </button>
-                  </div>
-                  {#if grokVoicesMessage}
-                    <p class="help">{grokVoicesMessage}</p>
-                  {/if}
-                  <p class="help">{$i18n("settings.speech.grokVoiceHelp")}</p>
-                {/if}
-
-                <label class="field">
-                  <span class="field-label">{$i18n("settings.speech.bargeInMode.label")}</span>
-                  <select
-                    bind:value={draftSpeech.bargeInMode}
-                    onchange={markDirty}
-                    disabled={!draftSpeech.enabled}
-                  >
-                    <option value="auto">{$i18n("settings.speech.bargeInMode.auto")}</option>
-                    <option value="silero">{$i18n("settings.speech.bargeInMode.silero")}</option>
-                    <option value="energy">{$i18n("settings.speech.bargeInMode.energy")}</option>
-                  </select>
-                  <p class="help">{$i18n("settings.speech.bargeInMode.help")}</p>
-                </label>
-              {/if}
-
-              {#if speechSubSection === "tts"}
-                {#if isHybridSpeechSelected}
-                  <label class="field">
-                    <span class="field-label"
-                      >{$i18n("settings.speech.hybridTtsBackend.label")}</span
-                    >
-                    <select
-                      bind:value={draftSpeech.hybridTtsBackend}
-                      onchange={markDirty}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      <option value="piper"
-                        >{$i18n("settings.speech.hybridTtsBackend.piper")}</option
-                      >
-                      <option value="edge_tts"
-                        >{$i18n("settings.speech.hybridTtsBackend.edgeTts")}</option
-                      >
-                      <option value="azure"
-                        >{$i18n("settings.speech.hybridTtsBackend.azure")}</option
-                      >
-                      <option value="supertonic"
-                        >{$i18n("settings.speech.hybridTtsBackend.supertonic")}</option
-                      >
-                    </select>
-                  </label>
-                  {#if draftSpeech.hybridTtsBackend !== "piper" && draftSpeech.hybridTtsBackend !== "supertonic"}
-                    <label class="field">
-                      <span class="field-label"
-                        >{$i18n("settings.speech.hybridTtsVoice.label")}</span
-                      >
-                      <select
-                        bind:value={draftSpeech.hybridTtsVoice}
+              {#key speechSubSection}
+                <div class="ui-enter-rise">
+                  {#if speechSubSection === "provider"}
+                    <label class="field checkbox-field">
+                      <input
+                        type="checkbox"
+                        bind:checked={draftSpeech.enabled}
                         onchange={markDirty}
-                        disabled={!draftSpeech.enabled}
-                      >
-                        {#each hybridTtsVoiceOptions as voice (voice)}
-                          <option value={voice}>{voice}</option>
+                      />
+                      <span>{$i18n("settings.speech.enable")}</span>
+                    </label>
+
+                    {#if isDesktopShell()}
+                      <div class="field">
+                        <span class="field-label">{$i18n("settings.speech.hotkey.title")}</span>
+                        <p class="help">{$i18n("settings.speech.hotkey.help")}</p>
+                        <HotkeyField
+                          value={draftSpeechHotkey}
+                          defaultHotkey={DEFAULT_SPEECH_HOTKEY}
+                          analyze={analyzeSpeechHotkey}
+                          i18nPrefix="settings.speech.hotkey"
+                          disabled={!draftSpeech.enabled}
+                          onchange={(next) => {
+                            draftSpeechHotkey = next;
+                            markDirty();
+                          }}
+                        />
+                        {#if draftSpeechHotkey.trim() && draftShowWindowHotkey.trim()}
+                          {@const speechAnalysis = analyzeSpeechHotkey(draftSpeechHotkey)}
+                          {@const windowAnalysis = analyzeShowWindowHotkey(draftShowWindowHotkey)}
+                          {#if speechAnalysis.normalized && speechAnalysis.normalized === windowAnalysis.normalized}
+                            <p class="help warning">
+                              {$i18n("settings.speech.hotkey.conflictWarning")}
+                            </p>
+                          {/if}
+                        {/if}
+                      </div>
+                    {/if}
+
+                    <fieldset class="provider-fieldset" disabled={!draftSpeech.enabled}>
+                      <legend>{$i18n("settings.speech.provider.legend")}</legend>
+                      <div class="provider-grid">
+                        {#each SPEECH_PROVIDERS as provider (provider)}
+                          <label
+                            class="provider-card"
+                            class:selected={draftSpeech.provider === provider}
+                          >
+                            <input
+                              type="radio"
+                              name="speech-provider"
+                              value={provider}
+                              checked={draftSpeech.provider === provider}
+                              onchange={() => setSpeechProvider(provider)}
+                            />
+                            <span class="provider-title">
+                              {$i18n(`settings.speech.provider.${provider}.title` as MessageKey)}
+                            </span>
+                            <span class="provider-hint">
+                              {$i18n(`settings.speech.provider.${provider}.hint` as MessageKey)}
+                            </span>
+                          </label>
+                        {/each}
+                      </div>
+                    </fieldset>
+
+                    {#if isHybridSpeechSelected || isOfflineSpeechSelected}
+                      <p class="help">{$i18n("settings.speech.provider.localEngineHelp")}</p>
+                    {/if}
+
+                    {#if isCloudRealtimeSpeechSelected}
+                      <label class="field checkbox-field">
+                        <input
+                          type="checkbox"
+                          checked={draftSpeech.voiceResponses}
+                          onchange={(event) => {
+                            draftSpeech = {
+                              ...draftSpeech,
+                              voiceResponses: (event.currentTarget as HTMLInputElement).checked,
+                            };
+                            markDirty();
+                          }}
+                          disabled={!draftSpeech.enabled}
+                        />
+                        <span
+                          >{$i18n(
+                            `settings.speech.voiceResponses.${draftSpeech.provider}` as MessageKey,
+                          )}</span
+                        >
+                      </label>
+                      <p class="help">
+                        {$i18n(
+                          `settings.speech.voiceResponsesHelp.${draftSpeech.provider}` as MessageKey,
+                        )}
+                      </p>
+                    {/if}
+
+                    {#if isHybridSpeechSelected || isOfflineSpeechSelected}
+                      <p class="help">{$i18n("settings.speech.localVoiceResponsesHelp")}</p>
+                    {/if}
+
+                    <label class="field">
+                      <span class="field-label">{$i18n("settings.chatTtsMode.title")}</span>
+                      <select bind:value={draftChatTtsMode} onchange={() => markDirty()}>
+                        {#each CHAT_TTS_MODES as mode (mode)}
+                          <option value={mode}
+                            >{$i18n(`settings.chatTtsMode.${mode}` as MessageKey)}</option
+                          >
                         {/each}
                       </select>
                     </label>
-                  {/if}
-                {/if}
 
-                {#if isOfflineSpeechSelected}
-                  <label class="field">
-                    <span class="field-label"
-                      >{$i18n("settings.speech.offlineTtsBackend.label")}</span
-                    >
-                    <select
-                      bind:value={draftSpeech.offlineTtsBackend}
-                      onchange={markDirty}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      <option value="piper"
-                        >{$i18n("settings.speech.hybridTtsBackend.piper")}</option
-                      >
-                      <option value="supertonic"
-                        >{$i18n("settings.speech.hybridTtsBackend.supertonic")}</option
-                      >
-                    </select>
-                  </label>
-                {/if}
+                    <label class="field checkbox-field">
+                      <input
+                        type="checkbox"
+                        checked={draftSpeech.autoSendToAuraGo}
+                        onchange={(event) =>
+                          setSpeechAutoSend((event.currentTarget as HTMLInputElement).checked)}
+                        disabled={!draftSpeech.enabled}
+                      />
+                      <span>{$i18n("settings.speech.autoSend")}</span>
+                    </label>
 
-                {#if isSupertonicSelected}
-                  <label class="field">
-                    <span class="field-label">{$i18n("settings.speech.supertonicVoice.label")}</span
-                    >
-                    <select
-                      bind:value={draftSpeech.supertonicVoice}
-                      onchange={markDirty}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      {#each supertonicVoiceOptions as voice (voice)}
-                        <option value={voice}>{voice}</option>
-                      {/each}
-                    </select>
-                  </label>
-                  <p class="help">
-                    {$i18n("settings.speech.supertonicVoice.langHint", {
-                      lang: supertonicLangCode,
-                    })}
-                  </p>
-                  {#if supertonicDownloading}
-                    <div class="asr-download">
-                      <p class="help">
-                        {$i18n("settings.speech.supertonicStatus.downloading")}
-                      </p>
-                      <progress class="asr-progress" value={supertonicDownloadProgress} max="100"
-                      ></progress>
-                      <span class="asr-progress-label"
-                        >{Math.round(supertonicDownloadProgress)}%</span
-                      >
-                    </div>
-                  {:else if supertonicDownloadError}
-                    <p class="help warn">
-                      {$i18n("settings.speech.supertonicStatus.downloadFailed")}
-                      {supertonicDownloadError}
+                    {#if speechAgentConflict}
+                      <p class="help warn">{$i18n("settings.speech.agentModeConflict")}</p>
+                    {/if}
+
+                    <label class="field checkbox-field">
+                      <input
+                        type="checkbox"
+                        checked={draftSpeech.agentMode}
+                        onchange={(event) =>
+                          setSpeechAgentMode((event.currentTarget as HTMLInputElement).checked)}
+                        disabled={!draftSpeech.enabled}
+                      />
+                      <span>{$i18n("settings.speech.agentMode")}</span>
+                    </label>
+                    <p class="help">
+                      {$i18n(
+                        `settings.speech.modeExclusionHelp.${draftSpeech.provider}` as MessageKey,
+                      )}
                     </p>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary"
-                      onclick={() => void ensureSupertonicDownload()}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      {$i18n("settings.speech.supertonicStatus.download")}
-                    </button>
-                  {:else}
-                    <p class="help" class:warn={!supertonicStatus?.ready}>
-                      {#if supertonicStatusLoading}
-                        {$i18n("settings.speech.ttsStatus.loading")}
-                      {:else if supertonicStatus?.ready}
-                        {$i18n("settings.speech.supertonicStatus.ready")}
-                      {:else}
-                        {$i18n("settings.speech.supertonicStatus.missing")}
+                    <p class="help">
+                      {$i18n(`settings.speech.agentModeHelp.${draftSpeech.provider}` as MessageKey)}
+                    </p>
+                    <p class="help">{$i18n("settings.speech.manualEditHelp")}</p>
+
+                    {#if isCloudRealtimeSpeechSelected}
+                      <label class="field">
+                        <span class="field-label">{$i18n("settings.speech.modelId.label")}</span>
+                        <input
+                          type="text"
+                          bind:value={draftSpeech.modelId}
+                          oninput={markDirty}
+                          placeholder={isGrokSpeechSelected
+                            ? DEFAULT_GROK_VOICE_MODEL
+                            : $i18n("settings.speech.modelId.placeholder")}
+                          disabled={!draftSpeech.enabled}
+                        />
+                      </label>
+                    {/if}
+
+                    <label class="field">
+                      <span class="field-label">{$i18n("settings.speech.language.label")}</span>
+                      <input
+                        type="text"
+                        bind:value={draftSpeech.language}
+                        oninput={markDirty}
+                        placeholder={draftSpeechLanguage}
+                        disabled={!draftSpeech.enabled}
+                      />
+                    </label>
+
+                    {#if isGeminiSpeechSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.voiceName.label.gemini_live")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.voiceName}
+                          onchange={markDirty}
+                          disabled={!draftSpeech.enabled}
+                        >
+                          {#each GEMINI_VOICE_OPTIONS as voice (voice)}
+                            <option value={voice}>{voice}</option>
+                          {/each}
+                        </select>
+                      </label>
+                    {/if}
+
+                    {#if isGrokSpeechSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.voiceName.label.grok_voice")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.voiceName}
+                          onchange={markDirty}
+                          disabled={!draftSpeech.enabled || grokVoicesLoading}
+                        >
+                          {#each grokVoiceSelectOptions as voice (voice.voiceId)}
+                            <option value={voice.voiceId}>{grokVoiceOptionLabel(voice)}</option>
+                          {/each}
+                        </select>
+                      </label>
+                      <label class="field">
+                        <span class="field-label">{$i18n("settings.speech.grokVoiceCustomId")}</span
+                        >
+                        <input
+                          type="text"
+                          value={draftSpeech.voiceName}
+                          oninput={(event) => {
+                            draftSpeech = {
+                              ...draftSpeech,
+                              voiceName: (event.currentTarget as HTMLInputElement).value
+                                .trim()
+                                .toLowerCase(),
+                            };
+                            markDirty();
+                          }}
+                          placeholder={$i18n("settings.speech.grokVoiceCustomIdPlaceholder")}
+                          disabled={!draftSpeech.enabled}
+                          autocomplete="off"
+                          spellcheck="false"
+                        />
+                      </label>
+                      <div class="action-row">
+                        <button
+                          type="button"
+                          class="ui-btn ui-btn-secondary"
+                          onclick={() => void refreshGrokVoiceCatalog()}
+                          disabled={!draftSpeech.enabled || grokVoicesLoading}
+                        >
+                          {grokVoicesLoading
+                            ? $i18n("settings.speech.grokVoices.loading")
+                            : $i18n("settings.speech.grokVoices.refresh")}
+                        </button>
+                      </div>
+                      {#if grokVoicesMessage}
+                        <p class="help">{grokVoicesMessage}</p>
                       {/if}
-                    </p>
-                    {#if !supertonicStatus?.ready && !supertonicStatusLoading}
-                      <button
-                        type="button"
-                        class="ui-btn ui-btn-secondary"
-                        onclick={() => void ensureSupertonicDownload()}
+                      <p class="help">{$i18n("settings.speech.grokVoiceHelp")}</p>
+                    {/if}
+
+                    <label class="field">
+                      <span class="field-label">{$i18n("settings.speech.bargeInMode.label")}</span>
+                      <select
+                        bind:value={draftSpeech.bargeInMode}
+                        onchange={markDirty}
                         disabled={!draftSpeech.enabled}
                       >
-                        {$i18n("settings.speech.supertonicStatus.download")}
-                      </button>
-                    {/if}
+                        <option value="auto">{$i18n("settings.speech.bargeInMode.auto")}</option>
+                        <option value="silero">{$i18n("settings.speech.bargeInMode.silero")}</option
+                        >
+                        <option value="energy">{$i18n("settings.speech.bargeInMode.energy")}</option
+                        >
+                      </select>
+                      <p class="help">{$i18n("settings.speech.bargeInMode.help")}</p>
+                    </label>
                   {/if}
-                {/if}
 
-                {#if usesPiperTts}
-                  <label class="field">
-                    <span class="field-label">{$i18n("settings.speech.offlineTtsVoice.label")}</span
-                    >
-                    <select
-                      value={draftSpeech.offlineTtsVoice}
-                      onchange={(event) =>
-                        void handleOfflineTtsVoiceChange(event.currentTarget.value)}
-                      disabled={!draftSpeech.enabled || ttsDownloading}
-                    >
-                      {#each offlineTtsVoiceOptions as voice (voice)}
-                        <option value={voice}>{voice}</option>
-                      {/each}
-                    </select>
-                  </label>
-                  {#if ttsDownloading}
-                    <div class="asr-download">
+                  {#if speechSubSection === "tts"}
+                    {#if isHybridSpeechSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.hybridTtsBackend.label")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.hybridTtsBackend}
+                          onchange={markDirty}
+                          disabled={!draftSpeech.enabled}
+                        >
+                          <option value="piper"
+                            >{$i18n("settings.speech.hybridTtsBackend.piper")}</option
+                          >
+                          <option value="edge_tts"
+                            >{$i18n("settings.speech.hybridTtsBackend.edgeTts")}</option
+                          >
+                          <option value="azure"
+                            >{$i18n("settings.speech.hybridTtsBackend.azure")}</option
+                          >
+                          <option value="supertonic"
+                            >{$i18n("settings.speech.hybridTtsBackend.supertonic")}</option
+                          >
+                        </select>
+                      </label>
+                      {#if draftSpeech.hybridTtsBackend !== "piper" && draftSpeech.hybridTtsBackend !== "supertonic"}
+                        <label class="field">
+                          <span class="field-label"
+                            >{$i18n("settings.speech.hybridTtsVoice.label")}</span
+                          >
+                          <select
+                            bind:value={draftSpeech.hybridTtsVoice}
+                            onchange={markDirty}
+                            disabled={!draftSpeech.enabled}
+                          >
+                            {#each hybridTtsVoiceOptions as voice (voice)}
+                              <option value={voice}>{voice}</option>
+                            {/each}
+                          </select>
+                        </label>
+                      {/if}
+                    {/if}
+
+                    {#if isOfflineSpeechSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.offlineTtsBackend.label")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.offlineTtsBackend}
+                          onchange={markDirty}
+                          disabled={!draftSpeech.enabled}
+                        >
+                          <option value="piper"
+                            >{$i18n("settings.speech.hybridTtsBackend.piper")}</option
+                          >
+                          <option value="supertonic"
+                            >{$i18n("settings.speech.hybridTtsBackend.supertonic")}</option
+                          >
+                        </select>
+                      </label>
+                    {/if}
+
+                    {#if isSupertonicSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.supertonicVoice.label")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.supertonicVoice}
+                          onchange={markDirty}
+                          disabled={!draftSpeech.enabled}
+                        >
+                          {#each supertonicVoiceOptions as voice (voice)}
+                            <option value={voice}>{voice}</option>
+                          {/each}
+                        </select>
+                      </label>
                       <p class="help">
-                        {#if ttsDownloadPhase === "extracting"}
-                          {$i18n("settings.speech.asrStatus.extracting")}
-                        {:else}
-                          {$i18n("settings.speech.ttsStatus.downloading")}
-                        {/if}
+                        {$i18n("settings.speech.supertonicVoice.langHint", {
+                          lang: supertonicLangCode,
+                        })}
                       </p>
-                      <progress class="asr-progress" value={ttsDownloadProgress} max="100"
-                      ></progress>
-                      <span class="asr-progress-label">{Math.round(ttsDownloadProgress)}%</span>
-                    </div>
-                  {:else if ttsDownloadError}
-                    <p class="help warn">
-                      {$i18n("settings.speech.ttsStatus.downloadFailed")}
-                      {ttsDownloadError}
-                    </p>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary asr-download-btn"
-                      onclick={() => void ensurePiperVoiceDownload(draftSpeech.offlineTtsVoice)}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      {$i18n("settings.speech.ttsStatus.download")}
-                    </button>
-                  {:else}
-                    <div class="help" class:warn={!ttsStatus?.ready}>
-                      {#if ttsStatusLoading}
-                        {$i18n("settings.speech.ttsStatus.loading")}
-                      {:else if ttsStatus?.ready}
-                        {$i18n("settings.speech.ttsStatus.ready")}
+                      {#if supertonicDownloading}
+                        <div class="asr-download">
+                          <p class="help">
+                            {$i18n("settings.speech.supertonicStatus.downloading")}
+                          </p>
+                          <progress
+                            class="asr-progress"
+                            value={supertonicDownloadProgress}
+                            max="100"
+                          ></progress>
+                          <span class="asr-progress-label"
+                            >{Math.round(supertonicDownloadProgress)}%</span
+                          >
+                        </div>
+                      {:else if supertonicDownloadError}
+                        <p class="help warn">
+                          {$i18n("settings.speech.supertonicStatus.downloadFailed")}
+                          {supertonicDownloadError}
+                        </p>
+                        <button
+                          type="button"
+                          class="ui-btn ui-btn-secondary"
+                          onclick={() => void ensureSupertonicDownload()}
+                          disabled={!draftSpeech.enabled}
+                        >
+                          {$i18n("settings.speech.supertonicStatus.download")}
+                        </button>
                       {:else}
-                        <p class="asr-missing-text">{$i18n("settings.speech.ttsStatus.missing")}</p>
+                        <p class="help" class:warn={!supertonicStatus?.ready}>
+                          {#if supertonicStatusLoading}
+                            {$i18n("settings.speech.ttsStatus.loading")}
+                          {:else if supertonicStatus?.ready}
+                            {$i18n("settings.speech.supertonicStatus.ready")}
+                          {:else}
+                            {$i18n("settings.speech.supertonicStatus.missing")}
+                          {/if}
+                        </p>
+                        {#if !supertonicStatus?.ready && !supertonicStatusLoading}
+                          <button
+                            type="button"
+                            class="ui-btn ui-btn-secondary"
+                            onclick={() => void ensureSupertonicDownload()}
+                            disabled={!draftSpeech.enabled}
+                          >
+                            {$i18n("settings.speech.supertonicStatus.download")}
+                          </button>
+                        {/if}
+                      {/if}
+                    {/if}
+
+                    {#if usesPiperTts}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.offlineTtsVoice.label")}</span
+                        >
+                        <select
+                          value={draftSpeech.offlineTtsVoice}
+                          onchange={(event) =>
+                            void handleOfflineTtsVoiceChange(event.currentTarget.value)}
+                          disabled={!draftSpeech.enabled || ttsDownloading}
+                        >
+                          {#each offlineTtsVoiceOptions as voice (voice)}
+                            <option value={voice}>{voice}</option>
+                          {/each}
+                        </select>
+                      </label>
+                      {#if ttsDownloading}
+                        <div class="asr-download">
+                          <p class="help">
+                            {#if ttsDownloadPhase === "extracting"}
+                              {$i18n("settings.speech.asrStatus.extracting")}
+                            {:else}
+                              {$i18n("settings.speech.ttsStatus.downloading")}
+                            {/if}
+                          </p>
+                          <progress class="asr-progress" value={ttsDownloadProgress} max="100"
+                          ></progress>
+                          <span class="asr-progress-label">{Math.round(ttsDownloadProgress)}%</span>
+                        </div>
+                      {:else if ttsDownloadError}
+                        <p class="help warn">
+                          {$i18n("settings.speech.ttsStatus.downloadFailed")}
+                          {ttsDownloadError}
+                        </p>
                         <button
                           type="button"
                           class="ui-btn ui-btn-secondary asr-download-btn"
@@ -3100,123 +3109,130 @@
                         >
                           {$i18n("settings.speech.ttsStatus.download")}
                         </button>
-                      {/if}
-                    </div>
-                  {/if}
-                {/if}
-
-                {#if isHybridSpeechSelected || isOfflineSpeechSelected}
-                  <div class="tts-test">
-                    <label class="field">
-                      <span class="field-label">{$i18n("settings.speech.ttsTest.label")}</span>
-                      <textarea
-                        class="tts-test-input"
-                        bind:value={ttsTestSampleText}
-                        rows="2"
-                        disabled={!draftSpeech.enabled || ttsTestBusy}
-                        placeholder={$i18n("settings.speech.ttsTest.placeholder")}
-                      ></textarea>
-                    </label>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary tts-test-btn"
-                      onclick={() => void handleTestLocalTts()}
-                      disabled={!draftSpeech.enabled || ttsTestBusy || !ttsTestSampleText.trim()}
-                    >
-                      {ttsTestBusy
-                        ? $i18n("settings.speech.ttsTest.testing")
-                        : $i18n("settings.speech.ttsTest.button")}
-                    </button>
-                    {#if ttsTestMessage}
-                      <p class="help" class:warn={ttsTestTone === "error"}>{ttsTestMessage}</p>
-                    {/if}
-                    <p class="help">
-                      {#if isHybridSpeechSelected && draftSpeech.hybridTtsBackend === "edge_tts"}
-                        {$i18n("settings.speech.ttsTest.edgeHint")}
                       {:else}
-                        {$i18n("settings.speech.ttsTest.piperHint")}
+                        <div class="help" class:warn={!ttsStatus?.ready}>
+                          {#if ttsStatusLoading}
+                            {$i18n("settings.speech.ttsStatus.loading")}
+                          {:else if ttsStatus?.ready}
+                            {$i18n("settings.speech.ttsStatus.ready")}
+                          {:else}
+                            <p class="asr-missing-text">
+                              {$i18n("settings.speech.ttsStatus.missing")}
+                            </p>
+                            <button
+                              type="button"
+                              class="ui-btn ui-btn-secondary asr-download-btn"
+                              onclick={() =>
+                                void ensurePiperVoiceDownload(draftSpeech.offlineTtsVoice)}
+                              disabled={!draftSpeech.enabled}
+                            >
+                              {$i18n("settings.speech.ttsStatus.download")}
+                            </button>
+                          {/if}
+                        </div>
                       {/if}
-                    </p>
-                  </div>
-                {/if}
-              {/if}
-
-              {#if speechSubSection === "asr"}
-                {#if isHybridSpeechSelected || isOfflineSpeechSelected}
-                  <label class="field">
-                    <span class="field-label">{$i18n("settings.speech.localAsrModel.label")}</span>
-                    <select
-                      bind:value={draftSpeech.localAsrModel}
-                      onchange={(event) =>
-                        void handleLocalAsrModelChange(event.currentTarget.value as LocalAsrModel)}
-                      disabled={!draftSpeech.enabled || asrDownloading}
-                    >
-                      <optgroup label={$i18n("settings.speech.localAsrModel.group.kroko")}>
-                        {#each KROKO_ASR_MODEL_LIST as model (model)}
-                          <option value={model}>
-                            {$i18n(`settings.speech.localAsrModel.${model}` as MessageKey)}
-                          </option>
-                        {/each}
-                      </optgroup>
-                      <optgroup label={$i18n("settings.speech.localAsrModel.group.legacy")}>
-                        {#each LEGACY_ASR_MODEL_LIST as model (model)}
-                          <option value={model}>
-                            {$i18n(`settings.speech.localAsrModel.${model}` as MessageKey)}
-                          </option>
-                        {/each}
-                      </optgroup>
-                    </select>
-                    {#if showLocalAsrModelHint}
-                      <p class="help warn">
-                        {$i18n(
-                          prefersKrokoForAppLocale(draftLocale)
-                            ? "settings.speech.localAsrModel.krokoRecommendedHint"
-                            : prefersSenseVoiceForAppLocale(draftLocale)
-                              ? "settings.speech.localAsrModel.senseVoiceRecommendedHint"
-                              : "settings.speech.localAsrModel.whisperRecommendedHint",
-                        )}
-                      </p>
                     {/if}
-                    <p class="help">
-                      {$i18n("settings.speech.localAsrModel.krokoLicenseHint")}
-                    </p>
-                  </label>
-                  {#if asrDownloading}
-                    <div class="asr-download">
-                      <p class="help">
-                        {#if asrDownloadPhase === "extracting"}
-                          {$i18n("settings.speech.asrStatus.extracting")}
-                        {:else}
-                          {$i18n("settings.speech.asrStatus.downloading")}
+
+                    {#if isHybridSpeechSelected || isOfflineSpeechSelected}
+                      <div class="tts-test">
+                        <label class="field">
+                          <span class="field-label">{$i18n("settings.speech.ttsTest.label")}</span>
+                          <textarea
+                            class="tts-test-input"
+                            bind:value={ttsTestSampleText}
+                            rows="2"
+                            disabled={!draftSpeech.enabled || ttsTestBusy}
+                            placeholder={$i18n("settings.speech.ttsTest.placeholder")}
+                          ></textarea>
+                        </label>
+                        <button
+                          type="button"
+                          class="ui-btn ui-btn-secondary tts-test-btn"
+                          onclick={() => void handleTestLocalTts()}
+                          disabled={!draftSpeech.enabled ||
+                            ttsTestBusy ||
+                            !ttsTestSampleText.trim()}
+                        >
+                          {ttsTestBusy
+                            ? $i18n("settings.speech.ttsTest.testing")
+                            : $i18n("settings.speech.ttsTest.button")}
+                        </button>
+                        {#if ttsTestMessage}
+                          <p class="help" class:warn={ttsTestTone === "error"}>{ttsTestMessage}</p>
                         {/if}
-                      </p>
-                      <progress class="asr-progress" value={asrDownloadProgress} max="100"
-                      ></progress>
-                      <span class="asr-progress-label">{Math.round(asrDownloadProgress)}%</span>
-                    </div>
-                  {:else if asrDownloadError}
-                    <p class="help warn">
-                      {$i18n("settings.speech.asrStatus.downloadFailed")}
-                      {asrDownloadError}
-                    </p>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary asr-download-btn"
-                      onclick={() => void ensureAsrModelDownload(draftSpeech.localAsrModel)}
-                      disabled={!draftSpeech.enabled}
-                    >
-                      {$i18n("settings.speech.asrStatus.downloadButton")}
-                    </button>
-                  {:else}
-                    <div class="help" class:warn={!asrStatus?.ready}>
-                      {#if asrStatusLoading}
-                        {$i18n("settings.speech.asrStatus.loading")}
-                      {:else if asrStatus?.ready}
-                        {$i18n(
-                          `settings.speech.asrStatus.ready.${draftSpeech.localAsrModel}` as MessageKey,
-                        )}
-                      {:else}
-                        <p class="asr-missing-text">{$i18n("settings.speech.asrStatus.missing")}</p>
+                        <p class="help">
+                          {#if isHybridSpeechSelected && draftSpeech.hybridTtsBackend === "edge_tts"}
+                            {$i18n("settings.speech.ttsTest.edgeHint")}
+                          {:else}
+                            {$i18n("settings.speech.ttsTest.piperHint")}
+                          {/if}
+                        </p>
+                      </div>
+                    {/if}
+                  {/if}
+
+                  {#if speechSubSection === "asr"}
+                    {#if isHybridSpeechSelected || isOfflineSpeechSelected}
+                      <label class="field">
+                        <span class="field-label"
+                          >{$i18n("settings.speech.localAsrModel.label")}</span
+                        >
+                        <select
+                          bind:value={draftSpeech.localAsrModel}
+                          onchange={(event) =>
+                            void handleLocalAsrModelChange(
+                              event.currentTarget.value as LocalAsrModel,
+                            )}
+                          disabled={!draftSpeech.enabled || asrDownloading}
+                        >
+                          <optgroup label={$i18n("settings.speech.localAsrModel.group.kroko")}>
+                            {#each KROKO_ASR_MODEL_LIST as model (model)}
+                              <option value={model}>
+                                {$i18n(`settings.speech.localAsrModel.${model}` as MessageKey)}
+                              </option>
+                            {/each}
+                          </optgroup>
+                          <optgroup label={$i18n("settings.speech.localAsrModel.group.legacy")}>
+                            {#each LEGACY_ASR_MODEL_LIST as model (model)}
+                              <option value={model}>
+                                {$i18n(`settings.speech.localAsrModel.${model}` as MessageKey)}
+                              </option>
+                            {/each}
+                          </optgroup>
+                        </select>
+                        {#if showLocalAsrModelHint}
+                          <p class="help warn">
+                            {$i18n(
+                              prefersKrokoForAppLocale(draftLocale)
+                                ? "settings.speech.localAsrModel.krokoRecommendedHint"
+                                : prefersSenseVoiceForAppLocale(draftLocale)
+                                  ? "settings.speech.localAsrModel.senseVoiceRecommendedHint"
+                                  : "settings.speech.localAsrModel.whisperRecommendedHint",
+                            )}
+                          </p>
+                        {/if}
+                        <p class="help">
+                          {$i18n("settings.speech.localAsrModel.krokoLicenseHint")}
+                        </p>
+                      </label>
+                      {#if asrDownloading}
+                        <div class="asr-download">
+                          <p class="help">
+                            {#if asrDownloadPhase === "extracting"}
+                              {$i18n("settings.speech.asrStatus.extracting")}
+                            {:else}
+                              {$i18n("settings.speech.asrStatus.downloading")}
+                            {/if}
+                          </p>
+                          <progress class="asr-progress" value={asrDownloadProgress} max="100"
+                          ></progress>
+                          <span class="asr-progress-label">{Math.round(asrDownloadProgress)}%</span>
+                        </div>
+                      {:else if asrDownloadError}
+                        <p class="help warn">
+                          {$i18n("settings.speech.asrStatus.downloadFailed")}
+                          {asrDownloadError}
+                        </p>
                         <button
                           type="button"
                           class="ui-btn ui-btn-secondary asr-download-btn"
@@ -3225,15 +3241,37 @@
                         >
                           {$i18n("settings.speech.asrStatus.downloadButton")}
                         </button>
+                      {:else}
+                        <div class="help" class:warn={!asrStatus?.ready}>
+                          {#if asrStatusLoading}
+                            {$i18n("settings.speech.asrStatus.loading")}
+                          {:else if asrStatus?.ready}
+                            {$i18n(
+                              `settings.speech.asrStatus.ready.${draftSpeech.localAsrModel}` as MessageKey,
+                            )}
+                          {:else}
+                            <p class="asr-missing-text">
+                              {$i18n("settings.speech.asrStatus.missing")}
+                            </p>
+                            <button
+                              type="button"
+                              class="ui-btn ui-btn-secondary asr-download-btn"
+                              onclick={() => void ensureAsrModelDownload(draftSpeech.localAsrModel)}
+                              disabled={!draftSpeech.enabled}
+                            >
+                              {$i18n("settings.speech.asrStatus.downloadButton")}
+                            </button>
+                          {/if}
+                        </div>
                       {/if}
-                    </div>
+                    {/if}
                   {/if}
-                {/if}
-              {/if}
+                </div>
+              {/key}
             </section>
 
             {#if speechSubSection === "tests" && isGeminiSpeechSelected}
-              <section class="ui-card">
+              <section class="ui-card ui-enter-rise">
                 <div class="card-header">
                   <h2>{$i18n("settings.speech.apiKey.title")}</h2>
                   <p>
@@ -3317,7 +3355,7 @@
             {/if}
 
             {#if speechSubSection === "tests" && isGrokSpeechSelected}
-              <section class="ui-card">
+              <section class="ui-card ui-enter-rise">
                 <div class="card-header">
                   <h2>{$i18n("settings.speech.xaiApiKey.title")}</h2>
                   <p>
@@ -3411,7 +3449,7 @@
             {/if}
 
             {#if speechSubSection === "tests" && isMistralSpeechSelected}
-              <section class="ui-card">
+              <section class="ui-card ui-enter-rise">
                 <div class="card-header">
                   <h2>{$i18n("settings.speech.mistralApiKey.title")}</h2>
                   <p>{$i18n("settings.speech.mistralApiKeyHelp")}</p>
@@ -3811,7 +3849,7 @@
   </div>
 
   {#if dirty}
-    <footer class="settings-footer">
+    <footer class="settings-footer ui-enter-rise" out:fade={exitFade()}>
       <span class="footer-copy">{$i18n("settings.footer.unsaved")}</span>
       <div class="footer-actions">
         <button
@@ -4012,6 +4050,7 @@
     display: grid;
     gap: var(--space-4);
     align-content: start;
+    animation: ui-rise-in var(--dur-3) var(--ease-out) backwards;
   }
 
   .card-header h2 {

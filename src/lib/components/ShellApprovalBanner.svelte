@@ -28,7 +28,7 @@
 
 {#if visible}
   <div
-    class="shell-banner banner-glass"
+    class="shell-banner banner-glass ui-enter-rise"
     data-tone="warning"
     aria-live="assertive"
     role="region"

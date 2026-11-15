@@ -250,6 +250,17 @@
     stopChatMediaPlayback();
   }
 
+  /** Reveals the image once it has loaded or failed, so it fades in instead of popping in. */
+  function fadeOnLoad(node: HTMLImageElement): void {
+    const show = () => node.classList.add("is-loaded");
+    if (node.complete) {
+      show();
+    } else {
+      node.addEventListener("load", show, { once: true });
+      node.addEventListener("error", show, { once: true });
+    }
+  }
+
   function trackMediaElement(element: HTMLMediaElement): { destroy: () => void } {
     unregisterMedia?.();
     unregisterMedia = registerActiveChatMediaElement(element);
@@ -286,7 +297,7 @@
 
   {#if item.kind === "image"}
     {#if assetDataUrl}
-      <img class="media-image" src={assetDataUrl} alt={displayTitle} />
+      <img class="media-image" src={assetDataUrl} alt={displayTitle} use:fadeOnLoad />
     {:else if loadError}
       <p class="media-fallback">{$i18n("chatMedia.image.unavailable")}</p>
     {:else}
@@ -295,7 +306,13 @@
   {:else if item.kind === "audio"}
     <div class="media-audio">
       {#if assetDataUrl}
-        <audio controls preload="metadata" src={assetDataUrl} use:trackMediaElement></audio>
+        <audio
+          class="ui-enter-fade"
+          controls
+          preload="metadata"
+          src={assetDataUrl}
+          use:trackMediaElement
+        ></audio>
       {:else if loadError}
         <p class="media-fallback">{$i18n("chatMedia.audio.unavailable")}</p>
       {:else}
@@ -310,7 +327,7 @@
     </div>
   {:else if item.kind === "document"}
     {#if previewDataUrl && previewDataUrl.startsWith("data:image/")}
-      <img class="media-image" src={previewDataUrl} alt={displayTitle} />
+      <img class="media-image" src={previewDataUrl} alt={displayTitle} use:fadeOnLoad />
     {:else if previewDataUrl}
       <iframe class="media-doc-preview" title={displayTitle} src={previewDataUrl} sandbox=""
       ></iframe>
@@ -318,7 +335,7 @@
   {:else if item.kind === "video" || item.kind === "live_stream"}
     <!-- svelte-ignore a11y_media_has_caption -->
     <video
-      class="media-video"
+      class="media-video ui-enter-fade"
       controls
       preload="metadata"
       src={resolvedPath || resolvedUrl}
@@ -426,6 +443,15 @@
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border-subtle);
     background: color-mix(in srgb, var(--glass-surface) 80%, transparent);
+  }
+
+  .media-image {
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  .media-image:global(.is-loaded) {
+    opacity: 1;
   }
 
   .media-youtube,

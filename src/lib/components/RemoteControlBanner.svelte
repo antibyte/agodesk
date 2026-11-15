@@ -54,7 +54,7 @@
 
 {#if visible}
   <div
-    class="remote-banner banner-glass"
+    class="remote-banner banner-glass ui-enter-rise"
     data-tone={active ? "success" : "warning"}
     class:is-active={active}
     aria-live="assertive"

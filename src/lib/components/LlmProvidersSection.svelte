@@ -599,7 +599,7 @@
               aria-expanded={expanded}
               onclick={() => toggleProviderExpanded(provider.id)}
             >
-              <span class="provider-chevron" aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+              <span class="provider-chevron" aria-hidden="true">▸</span>
               <span class="provider-toggle-main">
                 <span class="provider-toggle-name">{provider.name || provider.id}</span>
                 <span class="provider-toggle-meta">
@@ -622,7 +622,7 @@
             </button>
 
             {#if expanded}
-              <div class="provider-details">
+              <div class="provider-details ui-enter-rise">
                 <div class="provider-summary">
                   {#if provider.base_url}
                     <p class="provider-detail-line">
@@ -854,11 +854,17 @@
 
   .provider-chevron {
     flex-shrink: 0;
+    display: inline-block;
     width: 0.85rem;
     opacity: 0.85;
     font-size: 0.75rem;
     color: var(--color-muted);
     -webkit-text-fill-color: var(--color-muted);
+    transition: transform var(--dur-2) var(--ease-standard);
+  }
+
+  .provider-toggle[aria-expanded="true"] .provider-chevron {
+    transform: rotate(90deg);
   }
 
   .provider-toggle-main {

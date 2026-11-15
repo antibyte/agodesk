@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { fly } from "svelte/transition";
   import { toastService, toastState } from "../services/toast";
+  import { exitFly, flipMove } from "../services/ui-transitions";
   import { i18n } from "../i18n";
   import Icon from "./Icon.svelte";
 
@@ -17,6 +20,8 @@
       class="toast-item banner-glass spring-enter"
       data-tone={toneForType[toast.type]}
       role={toast.type === "error" ? "alert" : "status"}
+      animate:flip={flipMove()}
+      out:fly={exitFly(0, 24)}
     >
       <p>{toast.message}</p>
       {#if toast.dismissible}
@@ -54,9 +59,8 @@
     pointer-events: auto;
     border-left: 4px solid transparent;
     padding-left: var(--space-3) !important;
-    transition:
-      transform var(--transition-fast),
-      box-shadow var(--transition-fast);
+    /* No transform transition: it would tween the position fix Svelte applies to a leaving toast. */
+    transition: box-shadow var(--transition-fast);
   }
 
   .toast-item[data-tone="success"] {
@@ -102,17 +106,6 @@
 
   .toast-dismiss:active:not(:disabled) {
     transform: scale(0.96);
-  }
-
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

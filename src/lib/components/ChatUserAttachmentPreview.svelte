@@ -113,7 +113,7 @@
 </script>
 
 {#if attachments.length > 0}
-  <ul class="attachment-list" aria-label={$i18n("chatAttachments.list.ariaLabel")}>
+  <ul class="attachment-list ui-enter-fade" aria-label={$i18n("chatAttachments.list.ariaLabel")}>
     {#each attachments as attachment (attachment.attachment_id)}
       {@const previewUrl = previewUrls[attachment.attachment_id]}
       <li class="attachment-chip">

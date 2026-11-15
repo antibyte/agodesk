@@ -2,6 +2,7 @@
   import { i18n } from "../i18n";
   import { getWsOrigin } from "../types/protocol";
   import { loadPairingToken, savePairingToken } from "../services/credentials";
+  import { prefersReducedMotion } from "../services/motion";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -54,7 +55,10 @@
     }
     queueMicrotask(() => {
       tokenInputEl?.focus();
-      tokenInputEl?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      tokenInputEl?.scrollIntoView({
+        block: "nearest",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
     });
   });
 
@@ -71,7 +75,12 @@
 </script>
 
 {#if visible}
-  <section class="pairing-banner banner-glass" class:compact data-tone="accent" aria-live="polite">
+  <section
+    class="pairing-banner banner-glass ui-enter-rise"
+    class:compact
+    data-tone="accent"
+    aria-live="polite"
+  >
     <div class="intro">
       <strong>{$i18n("pairing.title")}</strong>
       {#if !compact}

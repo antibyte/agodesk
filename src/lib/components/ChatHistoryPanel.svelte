@@ -4,6 +4,9 @@
   import { formatDayLabel } from "../i18n/format";
   import { activeLocale } from "../i18n/store";
   import { focusTrap } from "../actions/focusTrap";
+  import { restoreFocus } from "../actions/restoreFocus";
+  import { fly } from "svelte/transition";
+  import { exitFly } from "../services/ui-transitions";
   import Icon from "./Icon.svelte";
 
   import { filterVisibleChatSessions } from "../types/protocol";
@@ -44,7 +47,10 @@
   <aside
     class="chat-history-panel glass-panel panel-slide-in"
     aria-label={$i18n("chatView.history.title")}
+    use:restoreFocus
     use:focusTrap
+    out:fly={exitFly()}
+    onoutrostart={(event) => (event.currentTarget.inert = true)}
   >
     <header class="panel-header">
       <h2>{$i18n("chatView.history.title")}</h2>

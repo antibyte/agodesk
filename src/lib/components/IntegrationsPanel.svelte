@@ -6,6 +6,9 @@
   import { openExternalUrl } from "../services/open-external-url";
   import IntegrationIcon from "./IntegrationIcon.svelte";
   import { focusTrap } from "../actions/focusTrap";
+  import { restoreFocus } from "../actions/restoreFocus";
+  import { fly } from "svelte/transition";
+  import { exitFly } from "../services/ui-transitions";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -53,7 +56,10 @@
   <aside
     class="integrations-panel glass-panel panel-slide-in"
     aria-label={$i18n("integrations.title")}
+    use:restoreFocus
     use:focusTrap
+    out:fly={exitFly()}
+    onoutrostart={(event) => (event.currentTarget.inert = true)}
   >
     <header class="panel-header">
       <h2>{$i18n("integrations.title")}</h2>

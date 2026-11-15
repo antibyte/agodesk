@@ -1,6 +1,7 @@
 <script lang="ts">
   import { get } from "svelte/store";
   import { onDestroy, onMount } from "svelte";
+  import { fade } from "svelte/transition";
   import InputBox from "./InputBox.svelte";
   import MessageList from "./MessageList.svelte";
   import StatusBar from "./StatusBar.svelte";
@@ -29,6 +30,8 @@
   import { getTranslateFn } from "../i18n/store";
   import type { MessageKey } from "../i18n/types";
   import { toastService } from "../services/toast";
+  import { dur } from "../services/motion";
+  import { enterFade, exitFade } from "../services/ui-transitions";
   import { getAppVersion } from "../services/get-app-version";
   import {
     checkForUpdates,
@@ -152,6 +155,7 @@
   let IntegrationEmbedModalLazy = $state<Component | null>(null);
   let SpeechBackgroundVisualizerLazy = $state<Component | null>(null);
   let settingsOpen = $state(false);
+  let settingsShellEl = $state<HTMLElement | undefined>();
   let settingsInitialSection = $state<
     | "connection"
     | "device"
@@ -1047,6 +1051,12 @@
     prevConnection = conn;
   });
 
+  // Reopening settings during the fade-out resumes the same shell element: its outro is aborted
+  // without an event, so the `is-leaving` class added in onoutrostart has to be cleared here.
+  $effect(() => {
+    if (settingsOpen) settingsShellEl?.classList.remove("is-leaving");
+  });
+
   // Centralized Escape handling (priority: cert > embed > panels > settings)
   $effect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -1176,7 +1186,12 @@
 
   {#if settingsOpen}
     {#if SettingsViewLazy}
-      <div class="settings-shell view-transition-enter">
+      <div
+        bind:this={settingsShellEl}
+        class="settings-shell view-transition-enter"
+        out:fade|global={{ duration: dur("--dur-2") }}
+        onoutrostart={(event) => event.currentTarget.classList.add("is-leaving")}
+      >
         <SettingsViewLazy
           initialSection={settingsInitialSection}
           serverUrl={$settings.serverUrl}
@@ -1244,6 +1259,8 @@
             class="header-panel-backdrop"
             aria-label={$i18n("common.close")}
             onclick={closeAllHeaderPanels}
+            in:fade={enterFade()}
+            out:fade={exitFade()}
           ></button>
         {/if}
         <StatusBar
@@ -1441,6 +1458,14 @@
     overflow: hidden;
   }
 
+  /* While the settings view fades out, the chat view already lays out underneath it. */
+  .settings-shell:global(.is-leaving) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
   .settings-skeleton {
     width: min(18rem, 70%);
     height: 1rem;
@@ -1467,7 +1492,7 @@
     height: 100%;
     position: relative;
     overflow: hidden;
-    animation: view-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: view-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   @keyframes view-enter {

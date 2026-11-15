@@ -10,6 +10,9 @@
   import type { UpdateStatus } from "../services/update-flow";
   import { formatMessageTime } from "../services/chat-format";
   import { focusTrap } from "../actions/focusTrap";
+  import { restoreFocus } from "../actions/restoreFocus";
+  import { fly } from "svelte/transition";
+  import { exitFly } from "../services/ui-transitions";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -83,7 +86,10 @@
   <aside
     class="warnings-panel glass-panel panel-slide-in"
     aria-label={$i18n("inbox.title")}
+    use:restoreFocus
     use:focusTrap
+    out:fly={exitFly()}
+    onoutrostart={(event) => (event.currentTarget.inert = true)}
   >
     <header class="panel-header">
       <div>
