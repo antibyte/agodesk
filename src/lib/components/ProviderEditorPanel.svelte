@@ -436,7 +436,12 @@
         {#if localSubmitError}
           <p class="editor-local-error" role="alert">{localSubmitError}</p>
         {/if}
-        <button type="button" class="ui-btn ghost" onclick={() => onClose?.()} disabled={busy}>
+        <button
+          type="button"
+          class="ui-btn ui-btn-secondary"
+          onclick={() => onClose?.()}
+          disabled={busy}
+        >
           {$i18n("certModal.cancel")}
         </button>
         {#if canWrite}
@@ -499,7 +504,7 @@
 
   .editor-header h2 {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: 1.125rem;
   }
 
   .editor-subtitle {
@@ -621,7 +626,7 @@
     gap: 0.5rem;
     margin-top: 1.25rem;
     padding-top: 1rem;
-    border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
   }
 
   .oauth-footer-hint {
@@ -637,7 +642,7 @@
     align-self: center;
     font-size: 0.84rem;
     line-height: 1.4;
-    color: var(--color-error, #d33);
+    color: var(--color-danger);
     max-width: 55%;
   }
 
@@ -645,11 +650,11 @@
     margin: 0 0 0.5rem;
     padding: 0.6rem 0.85rem;
     border-radius: 0.5rem;
-    background: color-mix(in srgb, var(--color-error, #d33) 12%, transparent);
-    color: var(--color-error, #d33);
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+    color: var(--color-danger);
     font-size: 0.88rem;
     line-height: 1.4;
-    border: 1px solid color-mix(in srgb, var(--color-error, #d33) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
   }
 
   .editor-error.full {

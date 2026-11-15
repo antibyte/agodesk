@@ -392,10 +392,22 @@
 
   .chat-media-block.is-inspectable {
     cursor: pointer;
+    transition:
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .chat-media-block.is-inspectable:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-2);
+  }
+
+  .chat-media-block.is-inspectable:active {
+    transform: scale(0.99);
   }
 
   .chat-media-block.is-inspectable:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--ui-accent, #6af) 55%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
     outline-offset: 2px;
   }
 

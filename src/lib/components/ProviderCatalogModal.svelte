@@ -68,7 +68,7 @@
     {/if}
 
     <div class="catalog-actions">
-      <button type="button" class="ui-btn ghost" onclick={() => onClose?.()}>
+      <button type="button" class="ui-btn ui-btn-secondary" onclick={() => onClose?.()}>
         {$i18n("certModal.cancel")}
       </button>
     </div>
@@ -84,11 +84,19 @@
 
   .catalog-header h2 {
     margin: 0;
+    font-size: 1.125rem;
   }
 
   .catalog-header p {
     margin: 0.35rem 0 1rem;
     opacity: 0.85;
+  }
+
+  .catalog-loading,
+  .catalog-empty {
+    padding: var(--space-4);
+    text-align: center;
+    color: var(--color-muted);
   }
 
   .catalog-list {
@@ -106,15 +114,29 @@
     gap: 0.25rem;
     padding: 0.75rem;
     border-radius: 0.75rem;
-    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
     color: var(--color-text);
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .catalog-item:hover {
     border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
     background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-elevated));
+  }
+
+  .catalog-item:active {
+    transform: scale(0.99);
+  }
+
+  .catalog-item:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-companion) 55%, transparent);
   }
 
   .catalog-name {
@@ -134,7 +156,7 @@
   }
 
   .catalog-missing {
-    color: var(--danger, #f87171);
+    color: var(--color-danger);
   }
 
   .catalog-actions {

@@ -226,6 +226,23 @@
     padding: var(--space-4);
     min-width: 0;
     min-height: 0;
+    transition: border-color var(--transition-base);
+  }
+
+  /*
+   * Tone tints the whole 1px border, mixed against the resting .ui-card border (--glass-border).
+   * "blocked" is the neutral off state and keeps the plain card border.
+   */
+  .health-card[data-tone="ready"] {
+    border-color: color-mix(in srgb, var(--color-success) 32%, var(--glass-border));
+  }
+
+  .health-card[data-tone="thinking"] {
+    border-color: color-mix(in srgb, var(--color-warning) 32%, var(--glass-border));
+  }
+
+  .health-card[data-tone="error"] {
+    border-color: color-mix(in srgb, var(--color-danger) 32%, var(--glass-border));
   }
 
   .health-card h3 {

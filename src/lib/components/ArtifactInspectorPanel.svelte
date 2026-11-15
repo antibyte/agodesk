@@ -359,18 +359,38 @@
   }
 
   .artifact-tab {
-    border: 1px solid color-mix(in srgb, var(--ui-border, #444) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
     background: transparent;
     color: inherit;
     border-radius: 999px;
     padding: 0.2rem 0.55rem;
     font-size: 0.72rem;
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast),
+      opacity var(--transition-fast);
+  }
+
+  .artifact-tab:hover:not(:disabled):not(.is-active) {
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    color: var(--color-text-strong);
+  }
+
+  .artifact-tab:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .artifact-tab:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .artifact-tab.is-active {
-    background: color-mix(in srgb, var(--ui-accent, #6af) 18%, transparent);
-    border-color: color-mix(in srgb, var(--ui-accent, #6af) 45%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   }
 
   .artifact-tab:disabled {
@@ -393,7 +413,7 @@
     overflow: auto;
     padding: 0.45rem 0.5rem;
     border-radius: 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--ui-border, #444) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
     background: color-mix(in srgb, var(--glass-surface, #111) 70%, transparent);
   }
 
@@ -436,6 +456,6 @@
   }
 
   .artifact-error {
-    color: var(--ui-danger, #f66);
+    color: var(--color-danger);
   }
 </style>

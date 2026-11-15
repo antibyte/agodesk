@@ -252,7 +252,7 @@
     margin-left: 1.1rem;
     margin-top: 0.35rem;
     padding-left: 0.55rem;
-    border-left: 1px solid color-mix(in srgb, var(--ui-border, #444) 55%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
   }
 
   .activity-row {
@@ -306,10 +306,10 @@
   }
 
   .activity-item[data-phase="failed"] .activity-title {
-    color: var(--ui-danger, #f66);
+    color: var(--color-danger);
   }
 
   .activity-item[data-phase="completed"] .activity-icon {
-    color: var(--ui-success, #4c4);
+    color: var(--color-success);
   }
 </style>

@@ -100,6 +100,10 @@
     flex-shrink: 0;
   }
 
+  .toast-dismiss:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
   @keyframes toast-in {
     from {
       opacity: 0;

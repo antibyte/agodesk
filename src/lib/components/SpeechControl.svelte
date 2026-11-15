@@ -72,6 +72,15 @@
     color: var(--color-danger);
   }
 
+  .speech-toggle.active:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-danger) 18%, var(--glass-surface));
+    color: var(--color-danger);
+  }
+
+  .speech-toggle:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
   .speech-toggle.listening {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 20%, transparent);
     animation: pulse 1.6s ease-in-out infinite;

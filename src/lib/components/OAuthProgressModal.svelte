@@ -43,6 +43,7 @@
     class="oauth-modal ui-card"
     use:dialogModal={{ open: true, onClose: onCancel }}
     use:focusTrap
+    aria-modal="true"
     aria-labelledby="oauth-progress-title"
   >
     <h2 id="oauth-progress-title">{$i18n("settings.llmProviders.oauth.title")}</h2>
@@ -79,7 +80,7 @@
         </label>
         <button
           type="button"
-          class="ui-btn"
+          class="ui-btn ui-btn-secondary"
           disabled={busy || !manualRedirectUrl.trim()}
           onclick={() => onManualPaste?.(manualRedirectUrl.trim())}
         >
@@ -89,7 +90,12 @@
     {/if}
 
     <div class="oauth-actions">
-      <button bind:this={firstBtn} type="button" class="ui-btn ghost" onclick={() => onCancel?.()}>
+      <button
+        bind:this={firstBtn}
+        type="button"
+        class="ui-btn ui-btn-secondary"
+        onclick={() => onCancel?.()}
+      >
         {$i18n("certModal.cancel")}
       </button>
     </div>
@@ -102,6 +108,10 @@
     padding: 1.25rem;
   }
 
+  h2 {
+    font-size: 1.125rem;
+  }
+
   .oauth-intro {
     margin: 0.5rem 0 1rem;
     opacity: 0.85;
@@ -112,8 +122,8 @@
     height: 2rem;
     margin: 0.75rem auto;
     border-radius: 999px;
-    border: 3px solid color-mix(in srgb, var(--text) 20%, transparent);
-    border-top-color: var(--accent, #6ea8fe);
+    border: 3px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+    border-top-color: var(--color-accent);
     animation: spin 0.9s linear infinite;
   }
 
@@ -129,7 +139,7 @@
   }
 
   .oauth-error {
-    color: var(--danger, #f87171);
+    color: var(--color-danger);
   }
 
   .oauth-recovery {

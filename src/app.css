@@ -333,6 +333,7 @@
     --color-text-strong: #ffffff;
     --color-muted: #94a3b8;
     --color-text-muted: #84909c;
+    --color-footnote: #a8b4c0;
     --color-border: rgba(238, 242, 248, 0.08);
     --color-border-subtle: rgba(238, 242, 248, 0.04);
     --color-accent: #a78bfa;
@@ -350,12 +351,23 @@
     --color-success: #34d399;
     --color-success-soft: rgba(52, 211, 153, 0.1);
     --color-backdrop: rgba(0, 0, 0, 0.65);
+    --surface-2: rgba(14, 18, 25, 0.92);
+    --edge-light: rgba(255, 255, 255, 0.08);
     --glass-surface: rgba(14, 18, 25, 0.62);
     --glass-border: rgba(255, 255, 255, 0.06);
     --glass-highlight: rgba(255, 255, 255, 0.04);
     --blur: 28px;
     --blur-strong: 40px;
+    --color-panel-shadow: none;
+    --color-bubble-shadow: none;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.22);
+    --shadow-2:
+      0 8px 32px rgba(0, 0, 0, 0.28),
+      0 0 0 1px color-mix(in srgb, var(--color-companion) 6%, transparent);
     --shadow-3: 0 32px 88px rgba(0, 0, 0, 0.42);
+    --accent-glow:
+      0 0 0 1px color-mix(in srgb, var(--color-companion) 28%, transparent),
+      0 12px 32px color-mix(in srgb, var(--color-companion) 22%, transparent);
     --radius-2xl: 1.5rem;
     --motion-companion: 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
     --color-companion-surface: color-mix(
@@ -440,6 +452,11 @@ select {
   font: inherit;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  color: inherit;
+}
+
 /* ── Glass panel utility ── */
 .glass-panel {
   background: var(--glass-surface);
@@ -477,7 +494,9 @@ select {
     border-color var(--transition-fast),
     color var(--transition-fast),
     box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+    transform var(--transition-fast),
+    opacity var(--transition-fast),
+    filter var(--transition-fast);
 }
 
 .ui-btn:disabled {
@@ -492,6 +511,26 @@ select {
 .ui-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+:where(button, a, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 75%, transparent);
+  outline-offset: 2px;
+}
+
+/*
+ * Plain icon buttons rest on transparent instead of the UA button grey. :where() keeps this at zero
+ * specificity, so .ui-btn-secondary/-primary/-danger, .ghost and any component rule still win, whatever
+ * the load order (component styles load before app.css).
+ */
+:where(.ui-btn.ui-btn-icon) {
+  background: transparent;
+}
+
+/* Declared before the variants so .ui-btn-secondary:hover keeps its own background. */
+.ui-btn-icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--color-text-strong);
 }
 
 .ui-btn-secondary {
@@ -509,13 +548,15 @@ select {
   box-shadow: 0 6px 18px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
-.ui-btn.ghost {
+.ui-btn.ghost,
+.ui-btn-ghost {
   border-color: var(--color-border);
   background: transparent;
   color: var(--color-text);
 }
 
-.ui-btn.ghost:not(:disabled):hover {
+.ui-btn.ghost:not(:disabled):hover,
+.ui-btn-ghost:not(:disabled):hover {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   border-color: color-mix(in srgb, var(--color-accent) 24%, var(--color-border));
 }
@@ -540,6 +581,12 @@ select {
     0 10px 28px color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
+/* Their hover lift is declared after .ui-btn:active and would otherwise win while pressed. */
+.ui-btn-secondary:not(:disabled):active,
+.ui-btn-primary:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
 .ui-btn-danger {
   border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
@@ -558,6 +605,21 @@ select {
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+  transition:
+    color var(--transition-fast),
+    opacity var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.ui-btn-link:hover:not(:disabled) {
+  color: var(--color-text-strong);
+  text-decoration: underline;
+}
+
+.ui-btn-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ui-btn-icon {
@@ -638,7 +700,8 @@ select {
   color: var(--color-text);
   transition:
     border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .ui-kbd {
@@ -702,6 +765,15 @@ select {
   box-shadow: var(--focus-ring);
 }
 
+.ui-input:hover:not(:disabled):not(:focus-visible) {
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+}
+
+.ui-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ── Banner tones ── */
 .banner-glass {
   position: relative;
@@ -714,6 +786,10 @@ select {
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   box-shadow: var(--shadow-1);
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base);
 }
 
 .banner-glass.compact {
@@ -763,7 +839,7 @@ select {
   border-radius: var(--radius-full);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-border) 160%, transparent);
+  background: color-mix(in srgb, var(--color-text) 38%, transparent);
 }
 
 /* ── Skeleton ── */
@@ -778,15 +854,28 @@ select {
   }
 }
 
+@keyframes ui-skeleton-sweep {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
 .ui-skeleton {
-  background: linear-gradient(
-    110deg,
-    var(--color-border-subtle) 8%,
-    color-mix(in srgb, var(--color-border) 55%, var(--color-surface)) 18%,
-    var(--color-border-subtle) 33%
+  background-color: var(--color-border-subtle);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--color-text) 10%, transparent) 50%,
+    transparent 70%
   );
   background-size: 200% 100%;
-  animation: ui-skeleton-pulse 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  background-position: 200% 0;
+  background-repeat: no-repeat;
+  animation: ui-skeleton-sweep 1.4s var(--ease-standard) infinite;
 }
 
 /* ── Reduced motion ── */

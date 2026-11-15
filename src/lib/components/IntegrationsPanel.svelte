@@ -149,10 +149,29 @@
     padding: var(--space-3);
     cursor: pointer;
     color: inherit;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .webhost-item:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-accent) 10%,
+      color-mix(in srgb, var(--glass-surface) 70%, transparent)
+    );
     border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+  }
+
+  .webhost-item:active {
+    transform: scale(0.99);
+  }
+
+  .webhost-item:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .copy {

@@ -203,5 +203,16 @@
     color: inherit;
     opacity: 0.85;
     flex-shrink: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .open-link:hover {
+    opacity: 1;
+  }
+
+  .open-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
   }
 </style>

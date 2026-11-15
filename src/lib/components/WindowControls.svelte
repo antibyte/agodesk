@@ -163,7 +163,11 @@
     height: var(--ui-btn-icon-size);
   }
 
-  .win-btn-close:hover {
+  .win-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .win-btn-close:hover:not(:disabled) {
     background: var(--color-danger-soft);
     color: var(--color-danger);
   }

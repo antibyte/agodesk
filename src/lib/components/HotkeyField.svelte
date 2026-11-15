@@ -183,6 +183,7 @@
   .hotkey-field {
     display: grid;
     gap: 0.65rem;
+    transition: opacity var(--transition-fast);
   }
 
   .hotkey-field.recording .hotkey-display {

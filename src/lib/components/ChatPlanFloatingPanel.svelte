@@ -198,7 +198,7 @@
     max-width: min(22rem, calc(100vw - var(--space-8)));
     border-radius: var(--radius-lg);
     padding: var(--space-3) var(--space-4);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-2);
   }
 
   .plan-panel.is-embedded {
@@ -209,6 +209,7 @@
     max-width: none;
     z-index: auto;
     margin: 0;
+    box-shadow: none;
   }
 
   .plan-panel.is-collapsed {

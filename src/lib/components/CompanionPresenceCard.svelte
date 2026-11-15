@@ -93,7 +93,6 @@
   }
 
   .companion-card:hover {
-    transform: translateY(-2px);
     box-shadow:
       var(--shadow-companion),
       0 0 0 1px var(--color-companion-ring);

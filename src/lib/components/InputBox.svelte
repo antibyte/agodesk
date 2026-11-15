@@ -680,6 +680,10 @@
     font-size: 1rem;
   }
 
+  .remove-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
   .attachment-error {
     margin: 0;
 
@@ -741,6 +745,12 @@
     border-radius: var(--radius-sm);
 
     flex-shrink: 0;
+  }
+
+  .attach-btn:active:not(:disabled),
+  .knowledge-btn:active:not(:disabled),
+  .page-agent-btn:active:not(:disabled) {
+    transform: scale(0.96);
   }
 
   textarea {
@@ -810,6 +820,7 @@
     background: color-mix(in srgb, var(--color-danger) 22%, transparent);
 
     border-color: var(--color-danger);
+    color: var(--color-danger);
   }
 
   .send-btn {
@@ -827,7 +838,9 @@
     box-shadow: var(--accent-glow);
     transition:
       transform var(--transition-fast),
-      box-shadow var(--transition-fast);
+      box-shadow var(--transition-fast),
+      opacity var(--transition-fast),
+      filter var(--transition-fast);
   }
 
   .send-btn :global(svg) {

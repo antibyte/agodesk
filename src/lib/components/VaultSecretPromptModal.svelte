@@ -111,7 +111,7 @@
         />
         <button
           type="button"
-          class="ui-btn ui-btn-ghost reveal"
+          class="ui-btn ghost reveal"
           onclick={() => (reveal = !reveal)}
           aria-pressed={reveal}
           disabled={busy}

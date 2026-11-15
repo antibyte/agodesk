@@ -148,12 +148,26 @@
     padding: var(--space-3);
     cursor: pointer;
     color: inherit;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .session-item:hover,
   .session-item.active {
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
     border-color: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+
+  .session-item:active {
+    transform: scale(0.99);
+  }
+
+  .session-item:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .preview {

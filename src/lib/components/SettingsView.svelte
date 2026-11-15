@@ -3964,11 +3964,16 @@
     transition:
       background var(--transition-fast),
       border-color var(--transition-fast),
-      box-shadow var(--transition-fast);
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .nav-item:hover {
     background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  }
+
+  .nav-item:active {
+    transform: scale(0.98);
   }
 
   .nav-item.active {
@@ -4052,6 +4057,21 @@
     margin-top: 0.15rem;
   }
 
+  .checkbox-field input[type="checkbox"],
+  .toggle-field input[type="checkbox"],
+  .radio-field input[type="radio"],
+  .field input[type="range"] {
+    accent-color: var(--color-accent);
+  }
+
+  .toggle-field,
+  .radio-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+
   input[type="url"],
   input[type="text"],
   input[type="password"],
@@ -4064,7 +4084,16 @@
     color: var(--color-text);
     transition:
       border-color var(--transition-fast),
-      box-shadow var(--transition-fast);
+      box-shadow var(--transition-fast),
+      opacity var(--transition-fast);
+  }
+
+  input[type="url"]:hover:not(:disabled):not(:focus-visible),
+  input[type="text"]:hover:not(:disabled):not(:focus-visible),
+  input[type="password"]:hover:not(:disabled):not(:focus-visible),
+  input[type="number"]:hover:not(:disabled):not(:focus-visible),
+  select:hover:not(:disabled):not(:focus-visible) {
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   }
 
   input[type="url"]:focus-visible,
@@ -4077,18 +4106,34 @@
     box-shadow: var(--accent-glow);
   }
 
+  input[type="url"]:disabled,
+  input[type="text"]:disabled,
+  input[type="password"]:disabled,
+  input[type="number"]:disabled,
+  select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   input[type="range"] {
     width: 100%;
   }
 
-  .help {
+  .help,
+  .field-help {
     margin: 0.75rem 0 0;
     font-size: 0.8125rem;
     color: var(--color-muted);
     line-height: 1.5;
   }
 
-  .help.warn {
+  /* Inside a .field the grid gap already spaces the hint. */
+  .field > .field-help {
+    margin: 0;
+  }
+
+  .help.warn,
+  .help.warning {
     color: var(--color-text);
     padding: 0.65rem 0.75rem;
     border-radius: 0.5rem;
@@ -4137,6 +4182,25 @@
     border: 1px solid var(--color-border);
     background: var(--color-input-bg);
     color: var(--color-text);
+    transition:
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      opacity var(--transition-fast);
+  }
+
+  .tts-test-input:hover:not(:disabled):not(:focus-visible) {
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  }
+
+  .tts-test-input:focus-visible {
+    outline: none;
+    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--glass-border));
+    box-shadow: var(--accent-glow);
+  }
+
+  .tts-test-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 
   .tts-test-btn {
@@ -4173,6 +4237,17 @@
     border: none;
     margin: var(--space-3) 0 0;
     padding: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .provider-fieldset:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Cards inside a disabled fieldset give no hover or press feedback; the cursor falls through. */
+  .provider-fieldset:disabled .provider-card {
+    pointer-events: none;
   }
 
   .provider-fieldset legend {
@@ -4221,7 +4296,29 @@
     transition:
       border-color var(--transition-fast),
       box-shadow var(--transition-fast),
-      background var(--transition-fast);
+      background var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  /* Hover and pressed come before .selected, so a selected card keeps its own look. */
+  .preset-card:hover,
+  .theme-card:hover,
+  .locale-card:hover,
+  .sound-theme-card:hover,
+  .provider-card:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  }
+
+  .preset-card:active,
+  .theme-card:active,
+  .locale-card:active,
+  .provider-card:active {
+    transform: scale(0.98);
+  }
+
+  /* Pressing the preview button inside the card presses the button only. */
+  .sound-theme-card:active:not(:has(.sound-preview-btn:active)) {
+    transform: scale(0.98);
   }
 
   .preset-card.selected,
@@ -4232,6 +4329,18 @@
     border-color: color-mix(in srgb, var(--color-accent) 45%, var(--glass-border));
     background: color-mix(in srgb, var(--color-accent) 10%, var(--color-input-bg));
     box-shadow: var(--accent-glow);
+  }
+
+  /*
+   * The radio input inside a card is visually hidden, so the card shows the focus ring. :has(:focus-visible)
+   * instead of :focus-within: the ring stays a keyboard cue and does not linger after a mouse click, and
+   * it does not light up when only the preview button inside a sound card has focus.
+   */
+  .theme-card:has(input:focus-visible),
+  .locale-card:has(input:focus-visible),
+  .sound-theme-card:has(input:focus-visible),
+  .provider-card:has(input:focus-visible) {
+    box-shadow: var(--focus-ring);
   }
 
   .preset-card span:last-child,
@@ -4272,7 +4381,16 @@
     transition:
       border-color var(--transition-fast),
       box-shadow var(--transition-fast),
-      background var(--transition-fast);
+      background var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .ui-theme-card:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  }
+
+  .ui-theme-card:active {
+    transform: scale(0.98);
   }
 
   .ui-theme-card.selected {
@@ -4373,11 +4491,13 @@
     margin: 0;
   }
 
-  .help.warn {
+  .help.warn,
+  .help.warning {
     color: var(--color-warning);
   }
 
-  .info-grid dt {
+  .info-grid dt,
+  .meta-list dt {
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -4385,9 +4505,32 @@
     margin-bottom: 0.2rem;
   }
 
-  .info-grid dd {
+  .info-grid dd,
+  .meta-list dd {
     margin: 0;
     font-size: 0.9375rem;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  .root-list,
+  .meta-list {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .root-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 
   .back-button {
@@ -4408,6 +4551,22 @@
     background: var(--color-system-bg);
     color: var(--color-system-text);
     font-size: 0.875rem;
+  }
+
+  .status-block {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-system-bg);
+  }
+
+  .status-block p {
+    margin: 0;
+  }
+
+  .status-warning {
+    color: var(--color-warning);
+    background: var(--color-warning-soft);
   }
 
   .api-key-message {
@@ -4472,12 +4631,38 @@
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast),
+      opacity var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  /* The accent tint sits on the resting glass, so the pill does not turn see-through on hover. */
+  .speech-subnav-item:hover:not(:disabled):not(.active) {
+    background: color-mix(
+      in srgb,
+      var(--color-accent) 10%,
+      color-mix(in srgb, var(--glass-surface) 70%, transparent)
+    );
+    color: var(--color-text-strong);
+  }
+
+  .speech-subnav-item:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .speech-subnav-item.active {
     border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
     background: color-mix(in srgb, var(--color-accent) 12%, var(--glass-surface));
     color: var(--color-accent);
+  }
+
+  .speech-subnav-item:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   @media (max-width: 820px) {

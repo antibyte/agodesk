@@ -387,13 +387,23 @@
     transition:
       color var(--transition-fast),
       background var(--transition-fast),
-      border-color var(--transition-fast);
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .codeblock-copy:hover {
     color: var(--color-accent);
     background: var(--color-accent-soft);
     border-color: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+
+  .codeblock-copy:active {
+    transform: scale(0.94);
+  }
+
+  .codeblock-copy:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .codeblock pre {

@@ -832,10 +832,24 @@
     -webkit-text-fill-color: var(--color-text);
     text-align: left;
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .provider-toggle:hover {
     background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  }
+
+  .provider-toggle:active {
+    transform: scale(0.99);
+  }
+
+  /* Inset and drawn explicitly: the card clips with overflow: hidden, which would cut an outer ring. */
+  .provider-toggle:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-companion) 55%, transparent);
   }
 
   .provider-chevron {
@@ -873,6 +887,12 @@
   .provider-toggle-meta :global(.ui-chip) {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  /* .ui-chip.compact had no rule; this one also styles the missing-fields chips in ProviderEditorPanel. */
+  :global(.ui-chip.compact) {
+    padding: 0.1rem 0.45rem;
+    font-size: 0.6875rem;
   }
 
   .provider-model-preview {
@@ -950,17 +970,17 @@
     border-radius: 0.55rem;
     font-size: 0.82rem;
     line-height: 1.4;
-    background: color-mix(in srgb, var(--text) 6%, transparent);
+    background: color-mix(in srgb, var(--color-text) 6%, transparent);
   }
 
   .provider-feedback[data-tone="success"] {
-    color: var(--success, #4ade80);
-    border: 1px solid color-mix(in srgb, var(--success, #4ade80) 35%, transparent);
+    color: var(--color-success);
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
   }
 
   .provider-feedback[data-tone="error"] {
-    color: var(--danger, #f87171);
-    border: 1px solid color-mix(in srgb, var(--danger, #f87171) 35%, transparent);
+    color: var(--color-danger);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent);
   }
 
   .list-feedback {
@@ -970,25 +990,25 @@
     border-radius: 0.65rem;
     font-size: 0.84rem;
     line-height: 1.4;
-    background: color-mix(in srgb, var(--text) 6%, transparent);
-    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+    background: color-mix(in srgb, var(--color-text) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
   }
 
   .list-feedback[data-tone="success"] {
-    color: var(--success, #4ade80);
+    color: var(--color-success);
   }
 
   .list-feedback[data-tone="error"] {
-    color: var(--danger, #f87171);
+    color: var(--color-danger);
   }
 
   .feedback[data-tone="success"] {
-    color: var(--success, #4ade80);
+    color: var(--color-success);
   }
 
   .feedback.error,
   .feedback[data-tone="error"] {
-    color: var(--danger, #f87171);
+    color: var(--color-danger);
   }
 
   .readonly-note,

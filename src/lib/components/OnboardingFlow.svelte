@@ -220,11 +220,34 @@
     border: 1px solid var(--color-border-subtle);
     background: color-mix(in srgb, var(--glass-surface) 70%, transparent);
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .locale-card:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-accent) 10%,
+      color-mix(in srgb, var(--glass-surface) 70%, transparent)
+    );
+    color: var(--color-text-strong);
+  }
+
+  .locale-card:active {
+    transform: scale(0.96);
   }
 
   .locale-card.selected {
     border-color: color-mix(in srgb, var(--color-companion) 45%, var(--color-border));
     box-shadow: var(--accent-glow);
+  }
+
+  .locale-card:has(input:focus-visible) {
+    box-shadow: var(--focus-ring);
   }
 
   .locale-card input {

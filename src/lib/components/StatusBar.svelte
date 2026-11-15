@@ -657,6 +657,10 @@
     box-shadow: var(--accent-glow);
   }
 
+  .ui-btn-icon.is-active:hover:not(:disabled) {
+    color: var(--color-accent);
+  }
+
   .ui-btn-icon {
     position: relative;
   }
@@ -726,6 +730,10 @@
     font-size: var(--font-size-sm);
     text-align: left;
     cursor: pointer;
+    transition:
+      background var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .overflow-item:hover,
@@ -734,6 +742,10 @@
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+
+  .overflow-item:active {
+    transform: scale(0.99);
   }
 
   .overflow-badge {
