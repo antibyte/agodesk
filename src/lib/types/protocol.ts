@@ -2686,7 +2686,9 @@ function normalizeDesktopAgentObserveParams(
   return params;
 }
 
-function normalizeDesktopAgentActParams(raw: Record<string, unknown>): DesktopAgentActParams | null {
+function normalizeDesktopAgentActParams(
+  raw: Record<string, unknown>,
+): DesktopAgentActParams | null {
   const command = readString(raw, "command");
   if (!command || !isListedCommand(command, DESKTOP_AGENT_ACT_COMMANDS)) {
     return null;

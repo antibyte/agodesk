@@ -778,8 +778,8 @@ fn f32le_pcm_to_wav(pcm: &[u8], sample_rate: u32) -> Result<Vec<u8>, String> {
     }
     let sample_count = pcm.len() / 4;
     let mut i16_samples = Vec::with_capacity(sample_count);
-    for chunk in pcm.chunks_exact(4) {
-        let sample = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    for &chunk in pcm.as_chunks::<4>().0 {
+        let sample = f32::from_le_bytes(chunk);
         let clipped = sample.clamp(-1.0, 1.0);
         let amplified = (clipped * 1.8).clamp(-1.0, 1.0); // Voxtral PCM is often quiet
         i16_samples.push((amplified * 32767.0).round() as i16);

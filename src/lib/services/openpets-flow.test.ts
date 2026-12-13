@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { initLocale } from "../i18n/store";
 import {
   deriveOpenPetsReaction,
   deriveOpenPetsStatusMessage,
@@ -42,10 +43,17 @@ test("deriveOpenPetsReaction mappt Chat-Lebenszyklus", () => {
   );
 });
 
-test("deriveOpenPetsStatusMessage liefert nur bei showMessages Text", () => {
+test("deriveOpenPetsStatusMessage liefert nur bei showMessages lokalisierten Text", async (t) => {
+  t.after(() => initLocale("system"));
+  await initLocale("de");
   assert.equal(
     deriveOpenPetsStatusMessage("thinking", baseInput({ showMessages: true })),
     "Agent denkt nach",
+  );
+  await initLocale("en");
+  assert.equal(
+    deriveOpenPetsStatusMessage("thinking", baseInput({ showMessages: true })),
+    "Agent is thinking",
   );
   assert.equal(deriveOpenPetsStatusMessage("thinking", baseInput()), null);
 });

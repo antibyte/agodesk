@@ -360,8 +360,8 @@ fn capture_window(options: CaptureScreenOptions) -> Result<CaptureResult, String
         }
 
         let rect = get_window_rect_visual(hwnd)?;
-        let width = (rect.right - rect.left).max(0) as i32;
-        let height = (rect.bottom - rect.top).max(0) as i32;
+        let width = (rect.right - rect.left).max(0);
+        let height = (rect.bottom - rect.top).max(0);
         if width <= 0 || height <= 0 {
             return Err("Target window has invalid dimensions.".to_string());
         }

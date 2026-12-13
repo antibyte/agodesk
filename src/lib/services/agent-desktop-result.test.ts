@@ -51,7 +51,10 @@ test("mapAgentDesktopEnvelope maps AMBIGUOUS_TARGET like a stale ref", () => {
 });
 
 test("mapAgentDesktopEnvelope keeps the headed flag from the sidecar envelope", () => {
-  const mapped = mapAgentDesktopEnvelope({ ok: true, command: "click", agodesk_headed: false }, true);
+  const mapped = mapAgentDesktopEnvelope(
+    { ok: true, command: "click", agodesk_headed: false },
+    true,
+  );
   assert.equal(mapped.data?.agodesk_headed, false);
 });
 

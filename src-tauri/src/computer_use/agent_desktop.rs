@@ -491,20 +491,7 @@ impl CommandRunner for RealRunner {
             .take()
             .ok_or_else(|| RunError::Spawn("stdout unavailable".to_string()))?;
         let reader = thread::spawn(move || {
-            let mut collected = Vec::new();
-            let mut chunk = [0_u8; 8192];
-            loop {
-                let read = stdout
-                    .read(&mut chunk)
-                    .map_err(|error| RunError::Spawn(error.to_string()))?;
-                if read == 0 {
-                    break;
-                }
-                if collected.len().saturating_add(read) > STDOUT_LIMIT {
-                    return Err(RunError::OutputTooLarge);
-                }
-                collected.extend_from_slice(&chunk[..read]);
-            }
+            let collected = read_limited(&mut stdout, STDOUT_LIMIT)?;
             String::from_utf8(collected).map_err(|_| RunError::BadResponse)
         });
 

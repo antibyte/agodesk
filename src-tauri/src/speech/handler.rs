@@ -26,8 +26,8 @@ fn decode_pcm_i16(params: &TranscribeParams) -> Result<Vec<i16>, String> {
         return Err("PCM byte length must be even (16-bit samples).".to_string());
     }
     let mut samples = Vec::with_capacity(bytes.len() / 2);
-    for chunk in bytes.chunks_exact(2) {
-        samples.push(i16::from_le_bytes([chunk[0], chunk[1]]));
+    for &chunk in bytes.as_chunks::<2>().0 {
+        samples.push(i16::from_le_bytes(chunk));
     }
     Ok(samples)
 }
