@@ -80,10 +80,13 @@ mod tests {
 
     #[test]
     fn permission_status_separates_capability_from_approval() {
+        // A headless Linux runner may have no monitor to capture.
+        let capture_available = crate::desktop::platform::screen_capture_available();
+        let input_available = crate::desktop::platform::input_injection_available();
         clear_desktop_approvals().expect("clear");
         let status = permission_status().expect("permission status");
-        assert!(status.screen_capture);
-        assert!(status.input_injection);
+        assert_eq!(status.screen_capture, capture_available);
+        assert_eq!(status.input_injection, input_available);
         assert!(!status.approved_session);
     }
 

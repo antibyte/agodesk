@@ -1031,27 +1031,26 @@ mod tests {
         }
     }
 
+    fn launch_request(executable: &str) -> AgentRequest {
+        // Use a host-native absolute path so all platforms reach the policy check.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(executable);
+        serde_json::from_value(serde_json::json!({"command": "launch", "path": path}))
+            .expect("launch request")
+    }
+
     #[test]
     fn launch_blocks_powershell_even_when_the_file_exists() {
-        let error = build_command(
-            &request(
-                r#"{"command":"launch","path":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}"#,
-            ),
-            Some("sess-1"),
-            &exists_yes,
-        )
-        .expect_err("launch");
+        let req = launch_request("powershell.exe");
+        let error = build_command(&req, Some("sess-1"), &exists_yes).expect_err("launch");
         assert_eq!(error, AgentBuildError::PolicyDenied);
     }
 
     #[test]
     fn launch_blocks_other_shell_hosts() {
-        for raw in [
-            r#"{"command":"launch","path":"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell_ise.exe"}"#,
-            r#"{"command":"launch","path":"C:\\Windows\\System32\\wsl.exe"}"#,
-        ] {
-            let error = build_command(&request(raw), Some("sess-1"), &exists_yes).expect_err("launch");
-            assert_eq!(error, AgentBuildError::PolicyDenied, "{raw}");
+        for executable in ["powershell_ise.exe", "wsl.exe"] {
+            let req = launch_request(executable);
+            let error = build_command(&req, Some("sess-1"), &exists_yes).expect_err("launch");
+            assert_eq!(error, AgentBuildError::PolicyDenied, "{executable}");
         }
     }
 
