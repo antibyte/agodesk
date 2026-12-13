@@ -54,6 +54,33 @@ try {
     }),
   );
   const url = `http://127.0.0.1:${server.address().port}`;
+  const desktop = await browser.newPage();
+  await desktop.addInitScript({ content: read("src-tauri/src/aurago_desktop_fullscreen.js") });
+  await desktop.goto(url + "/desktop");
+  await desktop.evaluate(() => {
+    // AuraGo normally uses F11 to maximize the active app inside the desktop.
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "F11" && !event.defaultPrevented) {
+        event.preventDefault();
+        document.body.dataset.maximized = "true";
+      }
+    });
+    document.querySelector("button").onclick = () => document.documentElement.requestFullscreen();
+  });
+  const waitForFullscreen = (active) =>
+    desktop.waitForFunction((expected) => Boolean(document.fullscreenElement) === expected, active);
+  await desktop.keyboard.press("F11");
+  await waitForFullscreen(true);
+  await desktop.keyboard.press("Escape");
+  await waitForFullscreen(false);
+  await desktop.locator("button").click();
+  await waitForFullscreen(true);
+  await desktop.keyboard.press("F11");
+  await waitForFullscreen(false);
+  assert.equal(await desktop.locator("body").getAttribute("data-maximized"), null);
+  await desktop.close();
+  console.log("PASS: AuraGo Desktop fullscreen, Escape and taskbar shortcut interaction");
+
   await page.goto(url);
   const media = await page.evaluate(async () => {
     const violations = [];

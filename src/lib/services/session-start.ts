@@ -1,5 +1,5 @@
 import { get } from "svelte/store";
-import { collectHostInfo } from "./desktop";
+import { agentDesktopAvailable, collectHostInfo } from "./desktop";
 import { settings } from "../stores/settings";
 import type { SessionStartCommon, SessionStartHost } from "../types/protocol";
 import {
@@ -32,12 +32,19 @@ export async function buildSessionStartCommon(): Promise<SessionStartCommon> {
   const shellAccess = get(settings).shellAccess;
   const fileAccessPayload = buildFileAccessSessionPayload(fileAccess);
   const shellAccessPayload = buildShellAccessSessionPayload(shellAccess);
+  let agentAvailable = false;
+  try {
+    agentAvailable = await agentDesktopAvailable();
+  } catch {
+    agentAvailable = false;
+  }
   const clientCapabilities = agodeskClientCapabilities(
     get(settings).desktopControlEnabled,
     fileAccess,
     get(settings).browserControlEnabled,
     shellAccess,
     get(settings).localAgent.enabled,
+    agentAvailable,
   );
 
   const common: SessionStartCommon = {

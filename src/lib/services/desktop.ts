@@ -39,6 +39,9 @@ import {
   invokeShellSessionStart,
   invokeShellSessionStop,
 } from "./shell-commands";
+import { mapAgentDesktopEnvelope, mapAgentDesktopInvokeError } from "./agent-desktop-result";
+
+export { mapAgentDesktopEnvelope } from "./agent-desktop-result";
 
 export type {
   ActiveWindowInfo,
@@ -190,6 +193,15 @@ export async function captureWindow(
 
 export async function controlPermissionStatus(): Promise<ControlPermissionStatus> {
   return invoke<ControlPermissionStatus>("control_permission_status");
+}
+
+export async function agentDesktopAvailable(): Promise<boolean> {
+  try {
+    const status = await invoke<{ available?: boolean }>("agent_desktop_available");
+    return status.available === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function setInputApproval(approved: boolean): Promise<void> {
@@ -776,6 +788,23 @@ export async function executeDesktopCommand(
         result.data = actionResult;
         break;
       }
+      case "desktop_agent_observe": {
+        await executeAgentDesktop(result, params);
+        break;
+      }
+      case "desktop_agent_act": {
+        const status = await controlPermissionStatus();
+        if (!status.approved_session) {
+          desktopFailure(
+            result,
+            "DESKTOP_INPUT_NOT_APPROVED",
+            "Desktop-Aktionen sind lokal noch nicht freigegeben.",
+          );
+          break;
+        }
+        await executeAgentDesktop(result, params);
+        break;
+      }
       case "desktop_browser_list_tabs": {
         try {
           const tabs = await browserListTabs();
@@ -1077,6 +1106,28 @@ export async function executeDesktopCommand(
   }
 
   await sendDesktopResult(wsSend, finalizeDesktopResult(result), context);
+}
+
+async function executeAgentDesktop(
+  result: DesktopResultPayload,
+  params: Record<string, unknown>,
+): Promise<void> {
+  const headed = params.headed === true;
+  try {
+    const envelope = await invoke<unknown>("agent_desktop_run", { params });
+    const mapped = mapAgentDesktopEnvelope(envelope, headed);
+    result.success = mapped.success;
+    result.data = mapped.data;
+    if (!mapped.success) {
+      result.status = "error";
+      result.error_code = mapped.errorCode ?? "DESKTOP_AGENT_FAILED";
+      result.error = mapped.error ?? "agent-desktop failed";
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const mapped = mapAgentDesktopInvokeError(message);
+    desktopFailure(result, mapped.code, mapped.message);
+  }
 }
 
 function buildDesktopResultMessage(payload: DesktopResultPayload): WsMessage<DesktopResultPayload> {

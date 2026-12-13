@@ -113,6 +113,16 @@ export const CAPABILITY_REGISTRY: readonly CapabilityDefinition[] = [
     operations: ["desktop_input"],
   },
   {
+    id: "remote.desktop.agent",
+    version: 1,
+    category: "desktop",
+    risk: "control",
+    requires_local_setting: "desktopControlEnabled",
+    approval_mode: "per_session",
+    supported_platforms: ["windows"],
+    operations: ["desktop_agent_observe", "desktop_agent_act"],
+  },
+  {
     id: "remote.files.read",
     version: 1,
     category: "files",

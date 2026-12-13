@@ -1,4 +1,4 @@
-name: Release (Windows + Linux + Update Manifest)
+name: Release (Windows NSIS + Debian package)
 
 on:
   push:
@@ -142,12 +142,18 @@ jobs:
           for f in src-tauri/target/release/bundle/deb/*.deb; do cp "$f" release-assets/linux/; done
           for f in src-tauri/target/release/bundle/rpm/*.rpm; do cp "$f" release-assets/linux/; done
           for f in src-tauri/target/release/bundle/appimage/*.AppImage; do cp "$f" release-assets/linux/; done
+          debs=(release-assets/linux/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "Debian package was not produced."
+            exit 1
+          fi
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
             for f in src-tauri/target/release/bundle/deb/*.deb.sig; do cp "$f" release-assets/linux/; done
             for f in src-tauri/target/release/bundle/rpm/*.rpm.sig; do cp "$f" release-assets/linux/; done
             for f in src-tauri/target/release/bundle/appimage/*.AppImage.sig; do cp "$f" release-assets/linux/; done
-            if ! ls release-assets/linux/*.sig >/dev/null 2>&1; then
-              echo "Missing Linux .sig updater artifacts after signed build."
+            sigs=(release-assets/linux/*.deb.sig)
+            if [ ${#sigs[@]} -eq 0 ]; then
+              echo "Missing Debian .deb.sig updater artifact after signed build."
               exit 1
             fi
           else
@@ -179,6 +185,23 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Require Debian package
+        run: |
+          shopt -s nullglob
+          debs=(release-assets/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "Release is missing the Debian package."
+            exit 1
+          fi
+          if [ "${{ needs.build-windows.outputs.signed }}" = "true" ]; then
+            sigs=(release-assets/*.deb.sig)
+            if [ ${#sigs[@]} -eq 0 ]; then
+              echo "Release is missing the Debian package signature."
+              exit 1
+            fi
+          fi
+          printf 'Debian package: %s\n' "${debs[@]}"
+
       - name: Generate latest.json
         if: needs.build-windows.outputs.signed == 'true'
         run: |
@@ -196,6 +219,17 @@ jobs:
           name: agodesk ${{ github.ref_name }}
           draft: false
           generate_release_notes: true
+          body: |
+            ### Debian / Ubuntu
+
+            Das Release enthält `agodesk_*_amd64.deb` (amd64, Debian 12 oder Ubuntu 22.04 und neuer).
+
+            ```bash
+            sudo dpkg -i agodesk_*_amd64.deb
+            sudo apt -f install
+            ```
+
+            Das Linux-Auto-Update installiert dasselbe Paket.
           files: |
             release-assets/**
         env:
@@ -211,6 +245,15 @@ jobs:
           generate_release_notes: true
           body: |
             > **Hinweis:** Dieses Release wurde ohne Updater-Signaturen veröffentlicht, weil `TAURI_SIGNING_PRIVATE_KEY` in GitHub Secrets fehlt oder ungültig ist. Installer funktionieren; Auto-Update folgt nach Secret-Fix und neuem Tag.
+
+            ### Debian / Ubuntu
+
+            Das Release enthält `agodesk_*_amd64.deb` (amd64, Debian 12 oder Ubuntu 22.04 und neuer).
+
+            ```bash
+            sudo dpkg -i agodesk_*_amd64.deb
+            sudo apt -f install
+            ```
           files: |
             release-assets/**
         env:

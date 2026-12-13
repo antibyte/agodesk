@@ -10,6 +10,7 @@
     remotePending?: boolean;
     remoteActive?: boolean;
     remoteOperation?: string;
+    remoteHeaded?: boolean;
     onApproveRemote?: () => void;
     onDenyRemote?: () => void;
     onStopRemote?: () => void;
@@ -34,6 +35,7 @@
     remotePending = false,
     remoteActive = false,
     remoteOperation = "",
+    remoteHeaded = false,
     onApproveRemote,
     onDenyRemote,
     onStopRemote,
@@ -61,6 +63,7 @@
         pending={remotePending}
         active={remoteActive}
         operation={remoteOperation}
+        headed={remoteHeaded}
         onApprove={onApproveRemote}
         onDeny={onDenyRemote}
         onStop={onStopRemote}

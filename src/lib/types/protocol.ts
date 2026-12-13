@@ -2305,6 +2305,8 @@ export type DesktopOperation =
   | "desktop_host_info"
   | "desktop_ui_tree"
   | "desktop_ui_action"
+  | "desktop_agent_observe"
+  | "desktop_agent_act"
   | "desktop_browser_connect"
   | "desktop_browser_list_tabs"
   | "desktop_browser_snapshot"
@@ -2355,6 +2357,8 @@ export const DESKTOP_V1_OPERATIONS: DesktopOperation[] = [
   "desktop_host_info",
   "desktop_ui_tree",
   "desktop_ui_action",
+  "desktop_agent_observe",
+  "desktop_agent_act",
   "desktop_browser_connect",
   "desktop_browser_list_tabs",
   "desktop_browser_snapshot",
@@ -2382,8 +2386,87 @@ export const DESKTOP_BROWSER_OPERATIONS = [
 export const DESKTOP_INPUT_OPERATIONS = [
   "desktop_input",
   "desktop_ui_action",
+  "desktop_agent_act",
   "desktop_browser_action",
 ] as const;
+
+export const DESKTOP_AGENT_OBSERVE_COMMANDS = [
+  "status",
+  "snapshot",
+  "find",
+  "get",
+  "is",
+  "list-apps",
+  "list-windows",
+  "list-displays",
+  "list-surfaces",
+] as const;
+
+export type DesktopAgentObserveCommand = (typeof DESKTOP_AGENT_OBSERVE_COMMANDS)[number];
+
+export interface DesktopAgentObserveParams {
+  command: DesktopAgentObserveCommand;
+  app?: string;
+  window_id?: string;
+  root?: string;
+  surface?: string;
+  interactive?: boolean;
+  skeleton?: boolean;
+  compact?: boolean;
+  timeout_ms?: number;
+  role?: string;
+  name?: string;
+  ref?: string;
+}
+
+export const DESKTOP_AGENT_ACT_COMMANDS = [
+  "click",
+  "double-click",
+  "triple-click",
+  "right-click",
+  "type",
+  "set-value",
+  "clear",
+  "focus",
+  "select",
+  "toggle",
+  "check",
+  "uncheck",
+  "expand",
+  "collapse",
+  "scroll",
+  "scroll-to",
+  "press",
+  "hover",
+  "drag",
+  "launch",
+  "close-app",
+  "focus-window",
+  "resize-window",
+  "move-window",
+  "minimize",
+  "maximize",
+  "restore",
+] as const;
+
+export type DesktopAgentActCommand = (typeof DESKTOP_AGENT_ACT_COMMANDS)[number];
+
+export interface DesktopAgentActParams {
+  command: DesktopAgentActCommand;
+  ref?: string;
+  text?: string;
+  value?: string;
+  app?: string;
+  window_id?: string;
+  headed?: boolean;
+  key?: string;
+  path?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  timeout_ms?: number;
+}
 
 const BROWSER_PASSIVE_ACTIONS = new Set([
   "select_tab",
@@ -2450,6 +2533,14 @@ export type DesktopErrorCode =
   | "DESKTOP_UI_UNAVAILABLE"
   | "DESKTOP_ELEMENT_NOT_FOUND"
   | "DESKTOP_ACCESSIBILITY_DENIED"
+  | "DESKTOP_AGENT_UNAVAILABLE"
+  | "DESKTOP_AGENT_BAD_RESPONSE"
+  | "DESKTOP_AGENT_OUTPUT_TOO_LARGE"
+  | "DESKTOP_AGENT_TIMEOUT"
+  | "DESKTOP_AGENT_HEADED_REQUIRED"
+  | "DESKTOP_AGENT_POLICY_DENIED"
+  | "DESKTOP_AGENT_STALE_REF"
+  | "DESKTOP_AGENT_FAILED"
   | "DESKTOP_BROWSER_UNAVAILABLE"
   | "SHELL_ACCESS_DISABLED"
   | "SHELL_ACCESS_DENIED"
@@ -2549,6 +2640,86 @@ function normalizeDesktopStreamStopParams(raw: Record<string, unknown>): Desktop
   };
 }
 
+function isListedCommand(value: string, allowed: readonly string[]): boolean {
+  return allowed.includes(value);
+}
+
+function readFiniteNumber(raw: Record<string, unknown>, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    const value = raw[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+function normalizeDesktopAgentObserveParams(
+  raw: Record<string, unknown>,
+): DesktopAgentObserveParams | null {
+  const command = readString(raw, "command");
+  if (!command || !isListedCommand(command, DESKTOP_AGENT_OBSERVE_COMMANDS)) {
+    return null;
+  }
+  const params: DesktopAgentObserveParams = {
+    command: command as DesktopAgentObserveCommand,
+  };
+  const app = readString(raw, "app");
+  if (app) params.app = app;
+  const windowId = readString(raw, "window_id", "windowId");
+  if (windowId) params.window_id = windowId;
+  const root = readString(raw, "root");
+  if (root) params.root = root;
+  const surface = readString(raw, "surface");
+  if (surface) params.surface = surface;
+  if (typeof raw.interactive === "boolean") params.interactive = raw.interactive;
+  if (typeof raw.skeleton === "boolean") params.skeleton = raw.skeleton;
+  if (typeof raw.compact === "boolean") params.compact = raw.compact;
+  const timeout = readFiniteNumber(raw, "timeout_ms", "timeoutMs");
+  if (timeout !== undefined) params.timeout_ms = timeout;
+  const role = readString(raw, "role");
+  if (role) params.role = role;
+  const name = readString(raw, "name");
+  if (name) params.name = name;
+  const ref = readString(raw, "ref");
+  if (ref) params.ref = ref;
+  return params;
+}
+
+function normalizeDesktopAgentActParams(raw: Record<string, unknown>): DesktopAgentActParams | null {
+  const command = readString(raw, "command");
+  if (!command || !isListedCommand(command, DESKTOP_AGENT_ACT_COMMANDS)) {
+    return null;
+  }
+  const params: DesktopAgentActParams = { command: command as DesktopAgentActCommand };
+  const ref = readString(raw, "ref");
+  if (ref) params.ref = ref;
+  const text = readString(raw, "text");
+  if (text) params.text = text;
+  const value = readString(raw, "value");
+  if (value) params.value = value;
+  const app = readString(raw, "app");
+  if (app) params.app = app;
+  const windowId = readString(raw, "window_id", "windowId");
+  if (windowId) params.window_id = windowId;
+  if (raw.headed === true) params.headed = true;
+  const key = readString(raw, "key");
+  if (key) params.key = key;
+  const path = readString(raw, "path");
+  if (path) params.path = path;
+  const x = readFiniteNumber(raw, "x");
+  if (x !== undefined) params.x = x;
+  const y = readFiniteNumber(raw, "y");
+  if (y !== undefined) params.y = y;
+  const width = readFiniteNumber(raw, "width");
+  if (width !== undefined) params.width = width;
+  const height = readFiniteNumber(raw, "height");
+  if (height !== undefined) params.height = height;
+  const timeout = readFiniteNumber(raw, "timeout_ms", "timeoutMs");
+  if (timeout !== undefined) params.timeout_ms = timeout;
+  return params;
+}
+
 function normalizeDesktopInputParams(raw: Record<string, unknown>): DesktopInputParams {
   const kind = readString(raw, "kind") ?? "unknown";
   return {
@@ -2606,6 +2777,18 @@ export function normalizeDesktopCommandPayload(raw: unknown): DesktopCommandPayl
       value: readString(paramsRecord, "value"),
       window_id: readString(paramsRecord, "window_id", "windowId"),
     };
+  } else if (operation === "desktop_agent_observe") {
+    const observed = normalizeDesktopAgentObserveParams(paramsRecord);
+    if (!observed) {
+      return null;
+    }
+    params = observed;
+  } else if (operation === "desktop_agent_act") {
+    const action = normalizeDesktopAgentActParams(paramsRecord);
+    if (!action) {
+      return null;
+    }
+    params = action;
   } else if (operation === "desktop_browser_connect") {
     const port =
       typeof paramsRecord.port === "number" && Number.isFinite(paramsRecord.port)
@@ -3928,12 +4111,15 @@ export function hasAdvertisedLocalAgent(capabilities: readonly string[]): boolea
   return hasAdvertisedCapability(capabilities, AGODESK_LOCAL_AGENT_CAPABILITY);
 }
 
+export const AGODESK_AGENT_DESKTOP_CAPABILITY = "remote.desktop.agent";
+
 export function agodeskClientCapabilities(
   desktopControlEnabled = true,
   fileAccess: FileAccessSettings = DEFAULT_FILE_ACCESS_SETTINGS,
   browserControlEnabled = false,
   shellAccess: ShellAccessSettings = DEFAULT_SHELL_ACCESS_SETTINGS,
   localAgentEnabled = false,
+  agentDesktopAvailable = false,
 ): string[] {
   const caps: string[] = [
     "chat.full_response",
@@ -3963,6 +4149,10 @@ export function agodeskClientCapabilities(
 
   if (desktopControlEnabled && browserControlEnabled) {
     caps.push(AGODESK_BROWSER_CAPABILITY);
+  }
+
+  if (desktopControlEnabled && agentDesktopAvailable) {
+    caps.push(AGODESK_AGENT_DESKTOP_CAPABILITY);
   }
 
   const filePayload = buildFileAccessSessionPayload(fileAccess);

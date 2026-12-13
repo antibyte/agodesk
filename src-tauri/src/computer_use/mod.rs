@@ -1,3 +1,4 @@
+pub mod agent_desktop;
 pub mod browser;
 pub mod client;
 pub mod context;

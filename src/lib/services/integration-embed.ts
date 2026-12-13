@@ -1,4 +1,5 @@
 import { formatInvokeError } from "./errors";
+import { getHttpOrigin } from "../types/protocol";
 
 export interface IntegrationEmbedBounds {
   x: number;
@@ -60,6 +61,22 @@ export function isIntegrationEmbedAvailable(): boolean {
 
 export function isIntegrationPreviewOpen(): boolean {
   return embedPreviewOpen;
+}
+
+export async function openAuraGoDesktop(serverUrl: string): Promise<void> {
+  const server = new URL(serverUrl);
+  if (server.protocol !== "ws:" && server.protocol !== "wss:") {
+    throw new Error("Invalid AuraGo server URL");
+  }
+
+  if (isTauriRuntime()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("open_aurago_desktop", { serverUrl: server.origin });
+    return;
+  }
+
+  // Browser-only development has no native webview. AuraGo forbids framing /desktop.
+  window.open(`${getHttpOrigin(server.origin)}/desktop`, "_blank", "noopener,noreferrer");
 }
 
 export async function openIntegrationPreview(

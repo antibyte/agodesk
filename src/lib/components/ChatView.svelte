@@ -17,6 +17,7 @@
     closeIntegrationEmbed,
     isIntegrationEmbedAvailable,
     isIntegrationPreviewOpen,
+    openAuraGoDesktop,
     openIntegrationPreview,
   } from "../services/integration-embed";
   import { chatMessages } from "../stores/chat";
@@ -146,11 +147,13 @@
     hasAdvertisedRemoteDesktopCapture,
     hasAdvertisedSystemWarnings,
     isTlsFatalError,
+    resolvePersonaAssetUrl,
     speechProviderIsCloudRealtime,
   } from "../types/protocol";
 
   let pending = $state(false);
   let SettingsViewLazy = $state<Component | null>(null);
+  let settingsViewRequested = false;
   let CertificateTrustModalLazy = $state<Component | null>(null);
   let IntegrationEmbedModalLazy = $state<Component | null>(null);
   let SpeechBackgroundVisualizerLazy = $state<Component | null>(null);
@@ -169,9 +172,11 @@
     | undefined
   >(undefined);
   let pairingBusy = $state(false);
+  let desktopOpening = $state(false);
   let pairingFocusRequest = $state(0);
   let planDismissed = $state(false);
   let remoteOperation = $state("");
+  let remoteHeaded = $state(false);
   let certModalOpen = $state(false);
   let tlsErrorCode = $state<ClientErrorCode | null>(null);
   let composerDraft = $state("");
@@ -397,8 +402,11 @@
       setComposerDraft: (value) => {
         composerDraft = value;
       },
-      setRemoteOperation: (value) => {
+      setRemoteOperation: (value, headed) => {
         remoteOperation = value;
+        if (headed === true || headed === false) {
+          remoteHeaded = headed;
+        }
         openPetsContext.setRemoteOperation(value);
       },
       resetPlanAndMoodState,
@@ -527,13 +535,22 @@
   }
 
   function ensureSettingsView(): void {
-    if (SettingsViewLazy) {
+    if (SettingsViewLazy || settingsViewRequested) {
       return;
     }
-    void import("./SettingsView.svelte").then((mod) => {
-      SettingsViewLazy = mod.default;
-    });
+    settingsViewRequested = true;
+    void import("./SettingsView.svelte")
+      .then((mod) => {
+        SettingsViewLazy = mod.default;
+      })
+      .catch(() => {
+        settingsViewRequested = false;
+      });
   }
+
+  // SettingsView is a large lazy chunk. Compile and fetch it with the chat,
+  // so the first open does not sit on the loading skeleton.
+  ensureSettingsView();
 
   function ensureCertificateTrustModal(): void {
     if (CertificateTrustModalLazy) {
@@ -991,7 +1008,24 @@
     }
   }
 
+  async function handleOpenDesktop(): Promise<void> {
+    if (desktopOpening) return;
+    closeAllHeaderPanels();
+    desktopOpening = true;
+    try {
+      await openAuraGoDesktop($settings.serverUrl);
+    } catch {
+      toastService.show({ type: "error", message: $i18n("statusBar.auragoDesktop.error") });
+    } finally {
+      desktopOpening = false;
+    }
+  }
+
   function handleOpenEmbedded(url: string, title?: string): void {
+    if (url === resolvePersonaAssetUrl($settings.serverUrl, "/desktop")) {
+      void handleOpenDesktop();
+      return;
+    }
     if (integrationPreviewNative) {
       void openIntegrationPreview(url, title).then((opened) => {
         if (!opened) {
@@ -1166,6 +1200,7 @@
     remotePending={$sessionState.remoteControlPending}
     remoteActive={$sessionState.remoteControlActive}
     {remoteOperation}
+    {remoteHeaded}
     onApproveRemote={() => void handleApproveRemote()}
     onDenyRemote={() => void handleDenyRemote()}
     onStopRemote={() => void handleStopRemote()}
@@ -1270,6 +1305,8 @@
           connectionStatus={$connectionStatus}
           advertisedCapabilities={$sessionState.advertisedCapabilities}
           desktopControlEnabled={$settings.desktopControlEnabled}
+          {desktopOpening}
+          onOpenDesktop={() => void handleOpenDesktop()}
           minimizeToTray={$settings.minimizeToTray}
           voiceResponsesEnabled={chatSpeakerEnabled}
           {historyEnabled}

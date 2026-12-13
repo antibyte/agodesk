@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "externalBin": [
+      "bin/agodesk-worker",
+      "bin/agodesk-speech",
+      "bin/agent-desktop"
+    ]
+  }
+}

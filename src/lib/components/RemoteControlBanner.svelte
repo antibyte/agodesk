@@ -6,6 +6,7 @@
     pending?: boolean;
     active?: boolean;
     operation?: string;
+    headed?: boolean;
     onApprove?: () => void;
     onDeny?: () => void;
     onStop?: () => void;
@@ -16,6 +17,7 @@
     pending = false,
     active = false,
     operation = "",
+    headed = false,
     onApprove,
     onDeny,
     onStop,
@@ -34,6 +36,12 @@
         return $i18n("remoteControl.operation.uiTree");
       case "desktop_ui_action":
         return $i18n("remoteControl.operation.uiAction");
+      case "desktop_agent_observe":
+        return $i18n("remoteControl.operation.agentObserve");
+      case "desktop_agent_act":
+        return headed
+          ? $i18n("remoteControl.operation.agentActHeaded")
+          : $i18n("remoteControl.operation.agentAct");
       case "desktop_browser_connect":
         return $i18n("remoteControl.operation.browserConnect");
       case "desktop_browser_snapshot":

@@ -46,8 +46,11 @@ Bei `session.start` sendet agodesk `client_capabilities` (gebaut in `session-sta
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Immer                     | `chat.full_response`, `persona.assets`                                                                                                            |
 | `desktopControlEnabled`   | `remote.desktop.capture`, `remote.desktop.permission_request`, `remote.desktop.input`, `remote.desktop.discovery`, `remote.desktop.ui_automation` |
+| + Sidecar-Binary vorhanden | `remote.desktop.agent` (nur zusätzlich zu `desktopControlEnabled`)                                                                               |
 | + `browserControlEnabled` | `remote.desktop.browser`                                                                                                                          |
 | Dateizugriff konfiguriert | `remote.files.read`, `remote.files.write`                                                                                                         |
+
+`remote.desktop.agent` sendet der Client nur, wenn Desktop-Steuerung aktiv ist **und** das Sidecar-Binary vorhanden ist. AuraGo übernimmt sie in `advertised_capabilities` nur als Teil der Schnittmenge. Fehlt sie dort, keine `desktop_agent_*`-Ops senden.
 
 Beispiel-Payload:
 
@@ -112,6 +115,8 @@ Zusätzlich zu agodesk-internen Bannern muss das **agodesk-Gerät in AuraGo Remo
 | `desktop_permission_request`                                   | Banner anzeigen (kein Block)                      | —                       |
 | `desktop_input`                                                | **Ja**                                            | `desktopControlEnabled` |
 | `desktop_ui_action`                                            | **Ja**                                            | `desktopControlEnabled` |
+| `desktop_agent_observe`                                        | **Nein**                                          | `desktopControlEnabled`, Sidecar vorhanden |
+| `desktop_agent_act`                                            | **Ja** (gleiche Queue wie `desktop_ui_action`)    | `desktopControlEnabled`, Sidecar vorhanden |
 | `desktop_browser_*`                                            | Connect/Snapshot/Disconnect: nein; **Action: Ja** | `browserControlEnabled` |
 
 **Client-Implementierung**
@@ -124,7 +129,7 @@ Zusätzlich zu agodesk-internen Bannern muss das **agodesk-Gerät in AuraGo Remo
 | Ausführung | `desktop.ts`                 | `executeDesktopCommand`                                     |
 | Settings   | `SettingsView.svelte`        | `desktopControlEnabled`, `browserControlEnabled`            |
 
-**Input-Queue:** Wenn `desktop_input`, `desktop_ui_action` oder `desktop_browser_action` ankommen und der Banner nicht aktiv ist, werden Commands in `pendingInputCommands` gequeue't. Nach Klick auf „Freigeben“ ruft `flushPendingInputCommands()` die Queue ab.
+**Input-Queue:** Wenn `desktop_input`, `desktop_ui_action`, `desktop_agent_act` oder `desktop_browser_action` ankommen und der Banner nicht aktiv ist, werden Commands in `pendingInputCommands` gequeue't. Nach Klick auf „Freigeben“ ruft `flushPendingInputCommands()` die Queue ab.
 
 **AuraGo-Verhalten bei `DESKTOP_INPUT_NOT_APPROVED`:**
 
@@ -195,7 +200,59 @@ Bei Fehler: `success: false`, `status: "error"`, `error_code` gesetzt (maschinen
 
 **ActiveWindowInfo:** `id`, `title`, `process_name`, `process_path`, Bounds, `display_id`
 
-### 6.2 Capture (`remote.desktop.capture`)
+### 6.2 agent-desktop (`remote.desktop.agent`)
+
+Semantische Steuerung über das Sidecar **agent-desktop**. Neue Agenten nutzen `desktop_agent_observe` und `desktop_agent_act`. `desktop_ui_tree` und `desktop_ui_action` bleiben gültig.
+
+`remote.desktop.agent` muss in `client_capabilities` **und** in `advertised_capabilities` stehen. Sonst diese Ops nicht senden. Der Client setzt die Capability nur bei aktiver Desktop-Steuerung **und** vorhandenem Sidecar-Binary. agodesk ruft die CLI ohne Shell auf.
+
+#### Observe: `desktop_agent_observe`
+
+Kein Banner.
+
+Commands: `status`, `snapshot`, `find`, `get`, `is`, `list-apps`, `list-windows`, `list-displays`, `list-surfaces`.
+
+Params: `command` (Pflicht); optional `app`, `window_id`, `root`, `surface`, `interactive`, `skeleton`, `compact`, `timeout_ms`, `role`, `name`, `ref`.
+
+#### Act: `desktop_agent_act`
+
+Dieselbe Remote-Control-Freigabe und dieselbe Queue wie `desktop_ui_action`. Headless ist Default. `headed: true` gilt nur als Boolean `true`.
+
+Commands: `click`, `double-click`, `triple-click`, `right-click`, `type`, `set-value`, `clear`, `focus`, `select`, `toggle`, `check`, `uncheck`, `expand`, `collapse`, `scroll`, `scroll-to`, `press`, `hover`, `drag`, `launch`, `close-app`, `focus-window`, `resize-window`, `move-window`, `minimize`, `maximize`, `restore`.
+
+Params: `command` (Pflicht); optional `ref`, `text`, `value`, `app`, `window_id`, `headed`, `key`, `path`, `x`, `y`, `width`, `height`, `timeout_ms`.
+
+**Nicht exponiert:** `batch`, Clipboard, gehaltene Tasten, Raw-Mouse, Sandbox, Notifications, Screenshots über diese Op, `--force`.
+
+**Fenster-IDs** von agent-desktop sind `w-<hwnd>`. Das ist nicht die agodesk-ID `win-<hwnd>` aus Discovery und UI-Automation.
+
+#### Loop
+
+```text
+desktop_agent_observe { command: "snapshot", app: "notepad.exe", interactive: true, compact: true }
+desktop_agent_act     { command: "click", ref: "<ref aus diesem Snapshot>" }
+desktop_agent_observe { command: "snapshot", app: "notepad.exe", interactive: true, compact: true }
+```
+
+Der `ref` ist die `ref_id` aus genau diesem Snapshot. Referenz: `notepadAgentDesktopLoop` in [aurago/agent-worker.example.ts](./aurago/agent-worker.example.ts).
+
+#### Regeln für AuraGo
+
+- Retry nur, wenn `data.error.disposition.retry === "safe"`.
+- Bei `DESKTOP_AGENT_STALE_REF` einen neuen Snapshot nehmen. Den Ref nicht wiederverwenden.
+- Bei `DESKTOP_AGENT_HEADED_REQUIRED` denselben Act mit `headed: true` erneut senden. Der User sieht das Banner „Maus und Tastatur“. Einen headless `click` nicht wegen dieses Codes wiederholen.
+- Bei `DESKTOP_INPUT_NOT_APPROVED` einmal `desktop_permission_request` senden und denselben Act einmal wiederholen.
+- `type` unter Windows immer mit `headed: true`. Headless-Text über `set-value`.
+- Snapshot-Bäume nicht in den Chat und nicht in `agent.activity.summary` schreiben.
+- Refs quoten, wenn der Server selbst PowerShell benutzt. agodesk ruft die CLI ohne Shell auf.
+
+#### Fehlercodes
+
+`DESKTOP_AGENT_UNAVAILABLE`, `DESKTOP_AGENT_BAD_RESPONSE`, `DESKTOP_AGENT_OUTPUT_TOO_LARGE`, `DESKTOP_AGENT_TIMEOUT`, `DESKTOP_AGENT_HEADED_REQUIRED`, `DESKTOP_AGENT_POLICY_DENIED`, `DESKTOP_AGENT_STALE_REF`, `DESKTOP_AGENT_FAILED`.
+
+Sidecar `PERM_DENIED` mappt auf `DESKTOP_ACCESSIBILITY_DENIED`. Sidecar `INVALID_ARGS` mappt auf `DESKTOP_COMMAND_INVALID`.
+
+### 6.3 Capture (`remote.desktop.capture`)
 
 **`desktop_screenshot`**
 
@@ -212,7 +269,7 @@ Bei Fehler: `success: false`, `status: "error"`, `error_code` gesetzt (maschinen
 
 Default: JPEG quality 75, max. Kantenlänge ~1280 px (Payload-Größe).
 
-### 6.3 Input (`remote.desktop.input`)
+### 6.4 Input (`remote.desktop.input`)
 
 **`desktop_input`** — `params.kind`:
 
@@ -228,7 +285,7 @@ Default: JPEG quality 75, max. Kantenlänge ~1280 px (Payload-Größe).
 
 Implementierung: **enigo** in `src-tauri/src/computer_use/input.rs`.
 
-### 6.4 UI-Automation (`remote.desktop.ui_automation`)
+### 6.5 UI-Automation (`remote.desktop.ui_automation`)
 
 **`desktop_ui_tree`**
 
@@ -282,7 +339,7 @@ Actions: `click`, `invoke`, `focus`, `set_value`
 | Linux   | AT-SPI (echter Accessibility-Baum) | Wayland/X11-Einschränkungen je Desktop; AT-SPI muss aktiv sein                       |
 | macOS   | AXUIElement (Accessibility API)    | Berechtigung unter Systemeinstellungen → Datenschutz → Bedienungshilfen erforderlich |
 
-### 6.5 Browser CDP (`remote.desktop.browser`)
+### 6.6 Browser CDP (`remote.desktop.browser`)
 
 Erfordert Client-Setting **`browserControlEnabled`** und Capability `remote.desktop.browser`.
 
@@ -315,7 +372,7 @@ CDP: Cargo-Feature `browser-automation` (chromiumoxide, standardmäßig aktiv). 
 
 **macOS Auto-Launch:** Chrome/Edge/Chromium/Brave unter `/Applications` und `~/Applications`; Debug-Port bindet an `127.0.0.1`.
 
-### 6.6 Desktop-Stream (periodische Screenshots)
+### 6.7 Desktop-Stream (periodische Screenshots)
 
 Erfordert Capability **`remote.desktop.stream`** in `session.start` (agodesk advertised automatisch bei aktivierter Desktop-Steuerung).
 
@@ -354,7 +411,7 @@ Während ein Stream aktiv ist, sendet agodesk **unsolicited** WebSocket-Nachrich
 - Ein neuer `desktop_stream_start` ersetzt einen laufenden Stream
 - Stream endet bei Disconnect, Session-Reset oder `desktop_stream_stop`
 
-### 6.7 Permission-Probe
+### 6.8 Permission-Probe
 
 **`desktop_permission_request`** → `data`:
 
@@ -384,6 +441,7 @@ Während ein Stream aktiv ist, sendet agodesk **unsolicited** WebSocket-Nachrich
 | `DESKTOP_ACCESSIBILITY_DENIED`  | OS-Berechtigung fehlt                       | User informieren                       |
 | `DESKTOP_OPERATION_UNSUPPORTED` | Op/Plattform                                | Anderen Pfad wählen                    |
 | `DESKTOP_STREAM_NOT_ACTIVE`     | `desktop_stream_stop` ohne laufenden Stream | Erst `desktop_stream_start`            |
+| `DESKTOP_AGENT_*`               | agent-desktop, Abschnitt 6.2                | Nur nach den Regeln in 6.2             |
 
 ---
 
@@ -409,7 +467,7 @@ Während ein Stream aktiv ist, sendet agodesk **unsolicited** WebSocket-Nachrich
 5. REPEAT oder chat.response an User
 ```
 
-Referenz-Code: [aurago/agent-worker.example.ts](./aurago/agent-worker.example.ts)
+Referenz-Code: [aurago/agent-worker.example.ts](./aurago/agent-worker.example.ts). Mit `remote.desktop.agent`: Abschnitt 6.2 und `notepadAgentDesktopLoop`.
 
 ---
 
@@ -426,6 +484,7 @@ Referenz-Code: [aurago/agent-worker.example.ts](./aurago/agent-worker.example.ts
 ### Agent Worker
 
 - [ ] Capability-Map: Op nur senden wenn Capability vorhanden (siehe `CAPABILITY_OPERATIONS` in `agodesk-remote-client.interface.ts`)
+- [ ] `desktop_agent_*` nur bei `remote.desktop.agent` in `client_capabilities` und `advertised_capabilities`; Snapshot-Bäume nicht in den Chat oder `agent.activity.summary`
 - [ ] Retry-Logik für `DESKTOP_INPUT_NOT_APPROVED`
 - [ ] UI-Tree truncating beachten (`truncated: true` → ggf. gezielt nachladen)
 - [ ] Screenshots als Base64-JPEG an Vision-Modell oder speichern

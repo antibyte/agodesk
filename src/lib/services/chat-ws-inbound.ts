@@ -13,7 +13,7 @@ import { handleAgentActivity } from "./agent-activity-inbound";
 import { handleChatResponseMood, handleChatChunkMood } from "./agent-mood-inbound";
 import { applyPersonaAssets, clearPersonaAssets, requestPersonaAssets } from "./persona-flow";
 import { handleSessionAccepted, handleSessionError, handleSystemConnected } from "./session-flow";
-import { handleIncomingDesktopCommand } from "./desktop-flow";
+import { getPendingInputCommandCount, handleIncomingDesktopCommand } from "./desktop-flow";
 import { playUiSound } from "./ui-sounds";
 import { notifyIncomingMessageIfHidden } from "./message-notifications";
 import { cancelAssistantFrontendTts, scheduleAssistantFrontendTts } from "./chat-assistant-tts";
@@ -108,6 +108,7 @@ import {
   normalizeChatResponsePayload,
   normalizeChatVoiceOutputStatusPayload,
   isChatAttachmentNegotiationError,
+  requiresRemoteControlBanner,
   resolveChatAttachmentErrorDisplay,
 } from "../types/protocol";
 import { resolveChatSpeakerMode } from "./chat-voice-output-status";
@@ -121,7 +122,7 @@ export interface ChatWsInboundCallbacks {
   setPending: (pending: boolean) => void;
   setPairingBusy: (busy: boolean) => void;
   setComposerDraft: (draft: string) => void;
-  setRemoteOperation: (operation: string) => void;
+  setRemoteOperation: (operation: string, headed?: boolean) => void;
   resetPlanAndMoodState: () => void;
   wsSend: (message: WsMessage) => Promise<void>;
   focusComposer?: () => void;
@@ -674,7 +675,20 @@ export async function handleChatWsMessage(
   }
 
   if (isDesktopCommand(message)) {
-    ctx.setRemoteOperation(String((message.payload as { operation?: string })?.operation ?? ""));
+    const desktopPayload = message.payload as {
+      operation?: string;
+      params?: { headed?: unknown };
+    };
+    const desktopOperation = String(desktopPayload?.operation ?? "");
+    const desktopParams = desktopPayload?.params;
+    if (desktopOperation === "desktop_agent_act") {
+      ctx.setRemoteOperation(desktopOperation, desktopParams?.headed === true);
+    } else if (
+      requiresRemoteControlBanner(desktopOperation, desktopParams) &&
+      getPendingInputCommandCount() === 0
+    ) {
+      ctx.setRemoteOperation(desktopOperation);
+    }
     await handleIncomingDesktopCommand(message, {
       sessionStatus: get(sessionState).status,
       remoteControlActive: get(sessionState).remoteControlActive,

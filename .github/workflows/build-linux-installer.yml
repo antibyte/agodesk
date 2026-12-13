@@ -86,11 +86,18 @@ jobs:
           for f in src-tauri/target/release/bundle/appimage/*.AppImage; do
             cp "$f" release-assets/linux/
           done
+          for f in src-tauri/target/release/bundle/deb/*.deb.sig; do
+            cp "$f" release-assets/linux/
+          done
+          for f in src-tauri/target/release/bundle/rpm/*.rpm.sig; do
+            cp "$f" release-assets/linux/
+          done
           for f in src-tauri/target/release/bundle/appimage/*.AppImage.sig; do
             cp "$f" release-assets/linux/
           done
-          if [ -z "$(ls -A release-assets/linux)" ]; then
-            echo "No Linux packages were produced."
+          debs=(release-assets/linux/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "Debian package was not produced."
             exit 1
           fi
           ls -la release-assets/linux/

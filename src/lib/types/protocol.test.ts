@@ -1315,3 +1315,70 @@ test("agodeskClientCapabilities advertises config.providers.* caps", () => {
   assert.equal(caps.includes(AGODESK_CONFIG_PROVIDERS_WRITE_CAPABILITY), true);
   assert.equal(caps.includes(AGODESK_CONFIG_PROVIDERS_OAUTH_CAPABILITY), true);
 });
+
+test("agent observe normalizes and does not need approval", () => {
+  const payload = normalizeDesktopCommandPayload({
+    commandId: "cmd-1",
+    operation: "desktop_agent_observe",
+    params: { command: "snapshot", windowId: "w-10", interactive: true, compact: true },
+  });
+  assert.deepEqual(payload, {
+    command_id: "cmd-1",
+    operation: "desktop_agent_observe",
+    params: {
+      command: "snapshot",
+      window_id: "w-10",
+      interactive: true,
+      compact: true,
+    },
+  });
+  assert.equal(requiresRemoteControlBanner("desktop_agent_observe"), false);
+  assert.equal(requiresLocalDesktopApproval("desktop_agent_observe"), false);
+});
+
+test("agent act joins the input approval set", () => {
+  const payload = normalizeDesktopCommandPayload({
+    command_id: "cmd-2",
+    operation: "desktop_agent_act",
+    params: { command: "click", ref: "@s8f3k2p9:e8" },
+  });
+  assert.equal(payload?.operation, "desktop_agent_act");
+  assert.equal(requiresRemoteControlBanner("desktop_agent_act"), true);
+  assert.equal(requiresLocalDesktopApproval("desktop_agent_act"), true);
+});
+
+test("headed is only literal true", () => {
+  const payload = normalizeDesktopCommandPayload({
+    command_id: "cmd-3",
+    operation: "desktop_agent_act",
+    params: { command: "type", ref: "@s8f3k2p9:e1", text: "hi", headed: "true" },
+  });
+  assert.equal((payload?.params as { headed?: boolean }).headed, undefined);
+});
+
+test("unknown agent command is rejected", () => {
+  assert.equal(
+    normalizeDesktopCommandPayload({
+      command_id: "cmd-4",
+      operation: "desktop_agent_act",
+      params: { command: "batch" },
+    }),
+    null,
+  );
+});
+
+test("agent capability is opt-in", () => {
+  assert.equal(agodeskClientCapabilities(true).includes("remote.desktop.agent"), false);
+  assert.equal(
+    agodeskClientCapabilities(true, undefined, false, undefined, false, true).includes(
+      "remote.desktop.agent",
+    ),
+    true,
+  );
+  assert.equal(
+    agodeskClientCapabilities(false, undefined, false, undefined, false, true).includes(
+      "remote.desktop.agent",
+    ),
+    false,
+  );
+});

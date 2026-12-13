@@ -153,3 +153,72 @@ export async function connectBrowser(
   }
   return result;
 }
+
+function findFirstRefId(value: unknown): string | undefined {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findFirstRefId(item);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.ref_id === "string" && record.ref_id.length > 0) {
+    return record.ref_id;
+  }
+  for (const child of Object.values(record)) {
+    const found = findFirstRefId(child);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Notepad snapshot → click → snapshot via agent-desktop.
+ * Click stays headless: DESKTOP_AGENT_HEADED_REQUIRED is not retried.
+ */
+export async function notepadAgentDesktopLoop(ctx: ComputerUseContext) {
+  if (!hasCapability(ctx.capabilities, "remote.desktop.agent")) {
+    return;
+  }
+
+  const snapshotParams = {
+    command: "snapshot",
+    app: "notepad.exe",
+    interactive: true,
+    compact: true,
+  };
+
+  const first = await runCommand(ctx, "desktop_agent_observe", snapshotParams);
+  if (!first.success) {
+    return first;
+  }
+
+  const ref = findFirstRefId(first.data);
+  if (!ref) {
+    return first;
+  }
+
+  let click = await runCommand(ctx, "desktop_agent_act", {
+    command: "click",
+    ref,
+  });
+
+  if (!click.success && click.error_code === "DESKTOP_INPUT_NOT_APPROVED") {
+    await runCommand(ctx, "desktop_permission_request");
+    click = await runCommand(ctx, "desktop_agent_act", {
+      command: "click",
+      ref,
+    });
+  }
+
+  const second = await runCommand(ctx, "desktop_agent_observe", snapshotParams);
+  return { first, click, second };
+}

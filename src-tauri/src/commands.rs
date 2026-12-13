@@ -1615,7 +1615,24 @@ pub fn set_screen_capture_approval(approved: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub fn reset_desktop_session() -> Result<(), String> {
-    clear_desktop_approvals()
+    let reset = clear_desktop_approvals();
+    crate::computer_use::agent_desktop::end_agent_session();
+    reset
+}
+
+#[tauri::command]
+pub fn agent_desktop_available() -> Result<serde_json::Value, String> {
+    Ok(serde_json::json!({
+        "available": crate::computer_use::agent_desktop::binary_path().is_some()
+    }))
+}
+
+#[tauri::command]
+pub fn agent_desktop_run(
+    app: AppHandle,
+    params: crate::computer_use::agent_desktop::AgentRequest,
+) -> Result<serde_json::Value, String> {
+    crate::computer_use::agent_desktop::run_agent_desktop(&app, params)
 }
 
 fn is_allowed_external_url(url: &str) -> bool {

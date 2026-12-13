@@ -540,27 +540,55 @@ pub async fn shell_session_input(request: ShellSessionInputRequest) -> Result<Sh
 #[tauri::command]
 pub async fn shell_session_stop(request: ShellSessionStopRequest) -> Result<ShellSessionStopResponse, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut manager = process_manager().lock()
-            .map_err(|_| "SHELL_ACCESS_DENIED: process manager lock poisoned".to_string())?;
-        let session = manager
-            .sessions
-            .get_mut(&request.shell_session_id)
-            .ok_or_else(|| "SHELL_ACCESS_DENIED: shell session not found".to_string())?;
-        if matches!(session.status, ProcessStatus::Running) {
-            kill_process_tree(session.pid);
-            if let Some(mut child) = session.child.take() {
-                let _ = child.wait();
+        // Terminating the process tree can take seconds (taskkill spawns a
+        // helper process and walks the tree), so neither the kill nor the wait
+        // may run while the process-manager lock is held: every other session
+        // operation (start/input/list/wait) needs that same lock and would be
+        // blocked for the whole kill. Take the child handle and mark the
+        // session stopped under the lock, then terminate outside of it.
+        let (pid, child, response) = {
+            let mut manager = process_manager().lock()
+                .map_err(|_| "SHELL_ACCESS_DENIED: process manager lock poisoned".to_string())?;
+            let session = manager
+                .sessions
+                .get_mut(&request.shell_session_id)
+                .ok_or_else(|| "SHELL_ACCESS_DENIED: shell session not found".to_string())?;
+
+            if !matches!(session.status, ProcessStatus::Running) {
+                let response = ShellSessionStopResponse {
+                    shell_session_id: session.id.clone(),
+                    status: session.status.clone(),
+                    exit_code: session.exit_code,
+                };
+                (None, None, response)
+            } else {
+                let pid = session.pid;
+                let child = session.child.take();
+                session.status = ProcessStatus::Killed;
+                session.exit_code = session.exit_code.or(Some(-1));
+                session.finished_at = Some(Instant::now());
+                session.stdin = None;
+                let response = ShellSessionStopResponse {
+                    shell_session_id: session.id.clone(),
+                    status: session.status.clone(),
+                    exit_code: session.exit_code,
+                };
+                (Some(pid), child, response)
             }
-            session.status = ProcessStatus::Killed;
-            session.exit_code = session.exit_code.or(Some(-1));
-            session.finished_at = Some(Instant::now());
-            session.stdin = None;
+        };
+
+        if let Some(pid) = pid {
+            // Detached on purpose: the caller gets an immediate answer and the
+            // session manager stays responsive while the tree is torn down.
+            tauri::async_runtime::spawn_blocking(move || {
+                kill_process_tree(pid);
+                if let Some(mut child) = child {
+                    let _ = child.wait();
+                }
+            });
         }
-        Ok(ShellSessionStopResponse {
-            shell_session_id: session.id.clone(),
-            status: session.status.clone(),
-            exit_code: session.exit_code,
-        })
+
+        Ok(response)
     })
     .await
     .map_err(|error| format!("SHELL_SPAWN_FAILED: {error}"))?

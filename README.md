@@ -129,6 +129,12 @@ Standard-WebSocket-URL: `ws://localhost:8080/api/agodesk/ws?insecure_loopback=1`
 
 Die URL kann in den Einstellungen geändert werden und wird lokal persistiert.
 
+### AuraGo-Desktop
+
+Das Monitorsymbol in der Chat-Kopfleiste öffnet `/desktop` des eingestellten AuraGo-Servers in einem eigenen Agodesk-Browserfenster. Ein weiterer Klick holt das Fenster ohne Neuladen zurück. Falls AuraGo eine Anmeldung verlangt, erfolgt sie im Browserfenster.
+
+Mit **F11** oder der Vollbildtaste in der Desktop-Taskleiste wechselst du zwischen Fenster und Vollbild. **Esc** beendet das Vollbild. Die Berechtigung zur Fernsteuerung deines Rechners bleibt davon unabhängig.
+
 ## WebSocket-Protokoll
 
 Alle Nachrichten sind JSON-Objekte mit `id`, `type`, `timestamp` und `payload`.

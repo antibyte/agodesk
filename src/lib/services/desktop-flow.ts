@@ -24,6 +24,20 @@ import { resetDesktopStreamState } from "./desktop-stream";
 import { handleDesktopCommand } from "./session-flow";
 import { handleIncomingShellCommand, resetShellCommandState } from "./shell-flow";
 
+function readPayloadOperation(payload: unknown): DesktopCommandPayload["operation"] | "" {
+  if (!payload || typeof payload !== "object") return "";
+  const operation = (payload as { operation?: unknown }).operation;
+  return typeof operation === "string" ? (operation as DesktopCommandPayload["operation"]) : "";
+}
+
+function readPayloadCommandId(payload: unknown): string {
+  if (!payload || typeof payload !== "object") return "";
+  const record = payload as { command_id?: unknown; commandId?: unknown };
+  if (typeof record.command_id === "string" && record.command_id) return record.command_id;
+  if (typeof record.commandId === "string" && record.commandId) return record.commandId;
+  return "";
+}
+
 interface PendingInputCommand {
   command: DesktopCommandPayload;
   wsSend: DesktopResultSender;
@@ -70,15 +84,30 @@ export async function handleIncomingDesktopCommand(
   },
 ): Promise<void> {
   if (context.signal?.aborted) return;
-  const command =
-    normalizeDesktopCommandPayload(message.payload) ?? (message.payload as DesktopCommandPayload);
-
+  const normalized = normalizeDesktopCommandPayload(message.payload);
   const desktopContext: DesktopCommandContext = {
     sessionId: context.sessionId,
     deviceId: context.deviceId,
   };
-
   const t = getTranslateFn();
+  const rawOperation = readPayloadOperation(message.payload);
+  if (
+    !normalized &&
+    (rawOperation === "desktop_agent_observe" || rawOperation === "desktop_agent_act")
+  ) {
+    await rejectCommand(
+      context.wsSend,
+      {
+        command_id: readPayloadCommandId(message.payload) || message.id,
+        operation: rawOperation,
+      },
+      "DESKTOP_COMMAND_INVALID",
+      t("desktopFlow.error.invalidPayload"),
+      desktopContext,
+    );
+    return;
+  }
+  const command = normalized ?? (message.payload as DesktopCommandPayload);
 
   if (!command?.command_id || !command.operation) {
     await rejectCommand(

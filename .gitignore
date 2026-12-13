@@ -48,3 +48,9 @@ models/speech/
 
 # sherpa-onnx native libs (npm run download:sherpa-onnx-libs)
 vendor/sherpa-onnx/
+
+# Downloaded agent-desktop CLI sidecar (scripts/download-agent-desktop.mjs).
+# src-tauri/bin/agent-desktop.sha256 stays tracked.
+src-tauri/bin/agent-desktop-x86_64-pc-windows-msvc.exe
+src-tauri/bin/agent-desktop.exe.sha256
+

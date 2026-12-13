@@ -1,4 +1,5 @@
 mod access_policy;
+mod aurago_desktop;
 mod commands;
 pub mod computer_use;
 mod desktop;
@@ -133,6 +134,8 @@ pub fn run() {
             commands::get_active_window,
             commands::get_ui_tree,
             commands::perform_ui_action,
+            commands::agent_desktop_available,
+            commands::agent_desktop_run,
             commands::browser_connect,
             commands::browser_list_tabs,
             commands::browser_snapshot,
@@ -175,6 +178,7 @@ pub fn run() {
             ws::transport::agodesk_connect,
             ws::transport::agodesk_send,
             ws::transport::agodesk_disconnect,
+            aurago_desktop::open_aurago_desktop,
             integration_embed::integration_embed_open,
             integration_embed::integration_embed_set_bounds,
             integration_embed::integration_embed_close,

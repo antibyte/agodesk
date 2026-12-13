@@ -19,6 +19,7 @@
     connectionStatus?: ConnectionStatus;
     advertisedCapabilities?: string[];
     desktopControlEnabled?: boolean;
+    desktopOpening?: boolean;
     minimizeToTray?: boolean;
     voiceResponsesEnabled?: boolean;
     historyEnabled?: boolean;
@@ -34,6 +35,7 @@
     speechActive?: boolean;
     requestInFlight?: boolean;
     onOpenSettings?: () => void;
+    onOpenDesktop?: () => void;
     onFocusPairing?: () => void;
     onReconnect?: () => void;
     onToggleTheme?: () => void;
@@ -50,6 +52,7 @@
     connectionStatus = "disconnected",
     advertisedCapabilities = [],
     desktopControlEnabled = true,
+    desktopOpening = false,
     minimizeToTray = false,
     voiceResponsesEnabled = true,
     historyEnabled = false,
@@ -65,6 +68,7 @@
     speechActive = false,
     requestInFlight = false,
     onOpenSettings,
+    onOpenDesktop,
     onFocusPairing,
     onReconnect,
     onToggleTheme,
@@ -93,6 +97,14 @@
 
   const remoteDesktopReady = $derived(
     desktopControlEnabled && hasAdvertisedRemoteDesktopCapture(advertisedCapabilities),
+  );
+
+  const remoteStatus = $derived(
+    !desktopControlEnabled
+      ? $i18n("statusBar.desktop.disabled")
+      : sessionStatus === "accepted" || sessionStatus === "loopback"
+        ? $i18n(remoteDesktopReady ? "statusBar.remote.ready" : "statusBar.remote.missing")
+        : "",
   );
 
   const themeIcon = $derived(
@@ -188,7 +200,7 @@
 </script>
 
 <header class="status-bar aurora-surface" data-tauri-drag-region>
-  <div class="status-cluster">
+  <div class="status-cluster" data-tauri-drag-region>
     <button
       class="status-pill"
       type="button"
@@ -231,22 +243,27 @@
             <span class="session">{sessionHint}</span>
           {/if}
         </span>
+        {#if remoteStatus}
+          <span class="compact-remote" class:ready={remoteDesktopReady} title={remoteStatus}>
+            {remoteStatus}
+          </span>
+        {/if}
         {#if serverUrl}
           <span class="url" title={serverUrl}>{serverUrl}</span>
         {/if}
       </span>
     </button>
 
-    {#if !desktopControlEnabled}
-      <span class="ui-chip status-chip" data-tone="idle">
-        {$i18n("statusBar.desktop.disabled")}
-      </span>
-    {:else if sessionStatus === "accepted" || sessionStatus === "loopback"}
+    {#if remoteStatus}
       <span
         class="ui-chip status-chip"
-        data-tone={remoteDesktopReady ? "connected" : "awaiting_pairing"}
+        data-tone={!desktopControlEnabled
+          ? "idle"
+          : remoteDesktopReady
+            ? "connected"
+            : "awaiting_pairing"}
       >
-        {remoteDesktopReady ? $i18n("statusBar.remote.ready") : $i18n("statusBar.remote.missing")}
+        {remoteStatus}
       </span>
     {/if}
   </div>
@@ -254,6 +271,19 @@
   <div class="titlebar-drag" data-tauri-drag-region aria-hidden="true"></div>
 
   <div class="actions">
+    <button
+      class="ui-btn ui-btn-secondary ui-btn-icon btn-desktop"
+      type="button"
+      title={$i18n("statusBar.auragoDesktop.open")}
+      aria-label={$i18n("statusBar.auragoDesktop.open")}
+      aria-busy={desktopOpening}
+      disabled={!serverUrl.trim() || desktopOpening}
+      onclick={() => onOpenDesktop?.()}
+    >
+      <Icon name="desktop" size={17} />
+      <span>{$i18n("statusBar.auragoDesktop.label")}</span>
+    </button>
+
     {#if historyEnabled}
       <button
         class="ui-btn ui-btn-secondary ui-btn-icon compact-hide"
@@ -465,12 +495,13 @@
   }
 
   .status-cluster {
+    container-type: inline-size;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
     max-width: min(52%, 28rem);
-    flex-shrink: 1;
+    flex: 1 1 28rem;
   }
 
   .titlebar-drag {
@@ -592,6 +623,7 @@
 
   .status-copy {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.05rem;
     min-width: 0;
   }
@@ -609,6 +641,10 @@
 
   .connection-label {
     color: var(--color-text);
+    flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -626,7 +662,8 @@
     text-overflow: ellipsis;
   }
 
-  .url {
+  .url,
+  .compact-remote {
     color: var(--color-muted);
     font-size: var(--font-size-xs);
     max-width: 12rem;
@@ -640,6 +677,32 @@
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
+  }
+
+  .compact-remote {
+    display: none;
+  }
+
+  .compact-remote.ready {
+    color: var(--color-success);
+  }
+
+  @container (max-width: 23rem) {
+    .status-chip,
+    .compact-remote + .url {
+      display: none;
+    }
+
+    .compact-remote {
+      display: block;
+    }
+  }
+
+  @container (max-width: 17rem) {
+    .session-sep,
+    .session {
+      display: none;
+    }
   }
 
   .actions {
@@ -679,6 +742,28 @@
 
   .ui-btn-icon {
     position: relative;
+  }
+
+  .btn-desktop {
+    color: var(--color-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
+    background: color-mix(in srgb, var(--color-accent) 9%, var(--glass-surface));
+  }
+
+  .btn-desktop span {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .btn-desktop {
+      width: auto;
+      padding-inline: var(--space-3);
+      font-size: var(--font-size-sm);
+    }
+
+    .btn-desktop span {
+      display: inline;
+    }
   }
 
   .action-badge {
@@ -780,7 +865,13 @@
     background: var(--color-warning);
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 960px) {
+    .actions {
+      gap: var(--space-1);
+    }
+  }
+
+  @media (max-width: 819px) {
     .compact-hide {
       display: none !important;
     }
@@ -802,10 +893,6 @@
     .status-pill {
       padding: var(--space-1) var(--space-2);
       gap: var(--space-2);
-    }
-
-    .actions {
-      gap: var(--space-1);
     }
   }
 </style>

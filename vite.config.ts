@@ -114,6 +114,17 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: host || false,
+    warmup: {
+      clientFiles: [
+        "./src/lib/components/SettingsView.svelte",
+        "./src/lib/components/LlmProvidersSection.svelte",
+        "./src/lib/components/ProviderEditorPanel.svelte",
+        "./src/lib/components/ProviderCatalogModal.svelte",
+        "./src/lib/components/OAuthProgressModal.svelte",
+        "./src/lib/components/SettingsHealthSummary.svelte",
+        "./src/lib/components/HotkeyField.svelte",
+      ],
+    },
     hmr: host
       ? {
           protocol: "ws",

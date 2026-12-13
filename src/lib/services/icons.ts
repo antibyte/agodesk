@@ -7,6 +7,7 @@ export type IconName =
   | "warning"
   | "error"
   | "history"
+  | "desktop"
   | "integrations"
   | "bell"
   | "sun"
@@ -68,6 +69,9 @@ export const ICONS: Record<IconName, IconDefinition> = {
     paths:
       '<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/><path d="M12 7v5l3 2"/>',
     strokeWidth: 2,
+  },
+  desktop: {
+    paths: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8M5.5 6.5h5"/>',
   },
   integrations: {
     paths:

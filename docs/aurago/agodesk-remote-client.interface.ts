@@ -40,6 +40,7 @@ export type AgodeskClientCapability =
   | "remote.desktop.input"
   | "remote.desktop.discovery"
   | "remote.desktop.ui_automation"
+  | "remote.desktop.agent"
   | "remote.desktop.browser"
   | "remote.files.read"
   | "remote.files.write";
@@ -72,6 +73,8 @@ export type DesktopOperation =
   | "desktop_host_info"
   | "desktop_ui_tree"
   | "desktop_ui_action"
+  | "desktop_agent_observe"
+  | "desktop_agent_act"
   | "desktop_browser_connect"
   | "desktop_browser_list_tabs"
   | "desktop_browser_snapshot"
@@ -113,6 +116,7 @@ export const CAPABILITY_OPERATIONS: Record<string, DesktopOperation[]> = {
     "desktop_host_info",
   ],
   "remote.desktop.ui_automation": ["desktop_ui_tree", "desktop_ui_action"],
+  "remote.desktop.agent": ["desktop_agent_observe", "desktop_agent_act"],
   "remote.desktop.browser": [
     "desktop_browser_connect",
     "desktop_browser_list_tabs",
@@ -126,8 +130,81 @@ export const CAPABILITY_OPERATIONS: Record<string, DesktopOperation[]> = {
 export const APPROVAL_REQUIRED_OPERATIONS: DesktopOperation[] = [
   "desktop_input",
   "desktop_ui_action",
+  "desktop_agent_act",
   "desktop_browser_action",
 ];
+
+export type DesktopAgentObserveCommand =
+  | "status"
+  | "snapshot"
+  | "find"
+  | "get"
+  | "is"
+  | "list-apps"
+  | "list-windows"
+  | "list-displays"
+  | "list-surfaces";
+
+export interface DesktopAgentObserveParams {
+  command: DesktopAgentObserveCommand;
+  app?: string;
+  window_id?: string;
+  root?: string;
+  surface?: string;
+  interactive?: boolean;
+  skeleton?: boolean;
+  compact?: boolean;
+  timeout_ms?: number;
+  role?: string;
+  name?: string;
+  ref?: string;
+}
+
+export type DesktopAgentActCommand =
+  | "click"
+  | "double-click"
+  | "triple-click"
+  | "right-click"
+  | "type"
+  | "set-value"
+  | "clear"
+  | "focus"
+  | "select"
+  | "toggle"
+  | "check"
+  | "uncheck"
+  | "expand"
+  | "collapse"
+  | "scroll"
+  | "scroll-to"
+  | "press"
+  | "hover"
+  | "drag"
+  | "launch"
+  | "close-app"
+  | "focus-window"
+  | "resize-window"
+  | "move-window"
+  | "minimize"
+  | "maximize"
+  | "restore";
+
+export interface DesktopAgentActParams {
+  command: DesktopAgentActCommand;
+  ref?: string;
+  text?: string;
+  value?: string;
+  app?: string;
+  window_id?: string;
+  headed?: boolean;
+  key?: string;
+  path?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  timeout_ms?: number;
+}
 
 /** Retry when user approves banner — do not treat as hard failure. */
 export const RETRY_AFTER_APPROVAL_ERROR_CODES = [
